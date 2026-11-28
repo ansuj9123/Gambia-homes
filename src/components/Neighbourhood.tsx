@@ -57,7 +57,8 @@ async function NearbyPlaces({ lat, lng }: { lat: number; lng: number }) {
       )}
       <p className="text-xs text-slate-500">
         Straight-line distances. Places from{" "}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a>; mapping in The
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">OpenStreetMap contributors</a>
+        {result.fetchedAt && `, updated ${new Date(result.fetchedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`}; mapping in The
         Gambia is still growing, so some places may be missing. Ask the agent or your field agent to confirm what matters to you.
       </p>
     </div>

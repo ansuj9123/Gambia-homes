@@ -308,3 +308,15 @@ model NearbyCache {
   data      String // JSON result
   fetchedAt DateTime @default(now())
 }
+
+// Points of interest for The Gambia, imported in one go from OpenStreetMap
+// (npm run places:import). Nearby lookups read this table instead of a live server.
+model Place {
+  id         String   @id // OSM type + id, e.g. "n123456"
+  lat        Float
+  lng        Float
+  tags       String // JSON of the OSM tags we use (name, amenity, shop, natural, religion)
+  importedAt DateTime @default(now())
+
+  @@index([lat, lng])
+}

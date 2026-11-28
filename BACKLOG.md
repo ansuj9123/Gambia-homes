@@ -38,7 +38,7 @@ Last updated: 22 November 2026 (verification workflow added)
 | L6 | As a buyer, I want a "Buying from abroad" guide, so that I understand the safe buying steps. | ✅ |
 | L7 | As a buyer, I want a link preview when I share a listing on WhatsApp or Facebook, so that family can see it at a glance. | ✅ (preview cards with photo, price and trust badge) |
 | L8 | As a buyer, I want plot boundaries drawn on a satellite map, so that I can see exactly what I'm buying. | ✅ (lister, team or surveyed boundaries; satellite view; size check) |
-| L9 | As a buyer, I want nearby schools, clinics, markets, beaches and road/power/water information, so that I understand the neighbourhood. | ✅ (road/power/water from the lister; nearby places from OpenStreetMap; the live lookup was blocked from the development connection) |
+| L9 | As a buyer, I want nearby schools, clinics, markets, beaches and road/power/water information, so that I understand the neighbourhood. | ✅ (road/power/water from the lister; nearby places from OpenStreetMap, imported into the database with `npm run places:import`: 1,433 places on 28 Nov 2026) |
 | L10 | As a buyer, I want area price guides and price history, so that I know if the price is fair. | 🔲 |
 | L11 | As an investor, I want a rental yield and return calculator, so that I can assess an investment. | 🔲 |
 

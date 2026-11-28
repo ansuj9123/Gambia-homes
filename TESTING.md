@@ -379,19 +379,20 @@ The sample data includes two boundaries: a **surveyed** one on "Fenced 500 sqm p
 
 ## Part 16 — Neighbourhood information (L9)
 
-**Note:** nearby places come live from OpenStreetMap. During development the main OpenStreetMap server refused requests from this internet connection, so step 16.4 may show "couldn't be loaded". That's the expected fallback. Try again later or on another network.
+**Note:** nearby places come from The Gambia's OpenStreetMap data, saved in your database with `npm run places:import` (already done once on 28 Nov 2026). If the database was reset, stop the server and run that command again first.
 
 - [ ] **16.1** Open the listing **"Furnished 2-bed apartment in Kololi"** and scroll to **Neighbourhood**.
   **Expect:** three boxes: Road access "Tarred road", Electricity "NAWEC grid connected", Water "NAWEC mains water", with "As described by the lister".
 - [ ] **16.2** Open **"Plot in Soma near the junction"**.
   **Expect:** all three say "Not stated", with "The lister hasn't described road, power or water yet. Ask them before viewing."
-- [ ] **16.3** Open a listing and watch the Neighbourhood section load.
-  **Expect:** the rest of the page appears straight away; a grey "Finding schools, clinics, markets and beaches nearby…" box shows until places load.
-- [ ] **16.4** Wait up to 15 seconds.
-  **Expect (if OpenStreetMap is reachable):** cards for Schools, Health centres, Pharmacies, Markets, Mosques and churches, Banks, Police and Beaches, each with how many are within 3 km (8 km for beaches) and the nearest few with distances.
-  **Expect (if it isn't):** "Nearby places couldn't be loaded right now. Try again later." The rest of the page still works.
-- [ ] **16.5** Reload the same listing.
-  **Expect:** if places loaded before, they now appear almost instantly (saved for 30 days).
+- [ ] **16.3** Open **"Fenced 500 sqm plot near Brikama highway"** and scroll to **Neighbourhood**.
+  **Expect:** cards for Schools, Health centres and clinics, Pharmacies, Markets and supermarkets, Mosques and churches, Banks and cash machines, and Police, each with a count ("27 within 3 km") and the nearest few with distances. Named places are listed first, for example Brikama Hospital, Brikama Market, Brikama Central Mosque, Ecobank and Brikama Police Station. Below: "None mapped nearby: beaches."
+- [ ] **16.4** Check the small print under the cards.
+  **Expect:** "Places from OpenStreetMap contributors, updated 28 Nov 2026…" with a link to the OpenStreetMap copyright page.
+- [ ] **16.5** Open **"Beach-side plot in Sanyang"** and **"Villa with pool at Cape Point"**.
+  **Expect:** Sanyang (rural) shows only a few places but includes Beaches; Cape Point shows many places and up to 4 beaches within 8 km. Both load almost instantly.
+- [ ] **16.5a** On a phone (or a narrow window), scroll down a listing past the map.
+  **Expect:** the map's + / − buttons scroll under the top bar, not over it.
 - [ ] **16.6** Open **List a property**.
   **Expect:** new **Road access**, **Electricity** and **Water** dropdowns (all optional).
 - [ ] **16.7** As an agent (Part 8), edit a live listing and change **Water**, then save.
@@ -413,4 +414,4 @@ The sample data includes two boundaries: a **surveyed** one on "Fenced 500 sqm p
 
 ## Reset the test data
 
-To start again with only the sample listings: stop the server and run `npm run db:reset`. This **deletes all accounts, orders and listings you created** and recreates the admin from `.env`. Then run `npm run admin:password` if you had changed the admin password and want it back to the `.env` value. Uploaded files in the `storage` folder can be deleted by hand.
+To start again with only the sample listings: stop the server and run `npm run db:reset`. This **deletes all accounts, orders and listings you created** and recreates the admin from `.env`. Then run `npm run places:import` to reload the nearby places, and `npm run admin:password` if you had changed the admin password and want it back to the `.env` value. Uploaded files in the `storage` folder can be deleted by hand.

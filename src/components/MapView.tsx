@@ -110,7 +110,7 @@ export default function MapView({
   const add = (p: LatLng) => setDraft((d) => (d.length >= MAX_AREA_POINTS ? d : [...d, p]));
 
   return (
-    <div style={{ height }} className="relative overflow-hidden rounded-xl border border-slate-200">
+    <div style={{ height }} className="relative isolate overflow-hidden rounded-xl border border-slate-200">
       <MapContainer center={[13.4, -16.4]} zoom={9} maxZoom={19} scrollWheelZoom className="h-full w-full">
         <LayersControl position="bottomleft">
           <LayersControl.BaseLayer checked={defaultLayer === "map"} name="Map">
