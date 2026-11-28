@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Property } from "@prisma/client";
-import { TENURES, TRUST_LEVELS, TYPES, labelFor } from "@/lib/constants";
+import { ELECTRICITY, ROAD_ACCESS, TENURES, TRUST_LEVELS, TYPES, WATER, labelFor } from "@/lib/constants";
 import { formatMoney, rentSuffix, whatsappLink } from "@/lib/format";
 import { useCurrency } from "./CurrencyProvider";
 import { MAX_COMPARE, useCompare } from "./CompareProvider";
@@ -96,6 +96,21 @@ export function CompareTable({ urlIds }: { urlIds: string[] }) {
       { label: "Bedrooms", best: "high", hint: "most", isEmpty: (p) => !p.bedrooms, value: (p) => p.bedrooms, render: (p) => p.bedrooms ?? "—" },
       { label: "Bathrooms", best: "high", hint: "most", isEmpty: (p) => !p.bathrooms, value: (p) => p.bathrooms, render: (p) => p.bathrooms ?? "—" },
       { label: "Tenure", value: () => null, render: (p) => (p.tenure ? labelFor(TENURES, p.tenure) : "—") },
+      { label: "Road access", isEmpty: (p) => !p.roadAccess, value: () => null, render: (p) => (p.roadAccess ? labelFor(ROAD_ACCESS, p.roadAccess) : "—") },
+      { label: "Electricity", isEmpty: (p) => !p.electricity, value: () => null, render: (p) => (p.electricity ? labelFor(ELECTRICITY, p.electricity) : "—") },
+      { label: "Water", isEmpty: (p) => !p.water, value: () => null, render: (p) => (p.water ? labelFor(WATER, p.water) : "—") },
+      {
+        label: "Plot boundary",
+        value: () => null,
+        render: (p) =>
+          p.boundary ? (
+            <span className={p.boundarySource === "SURVEY" ? "font-medium text-emerald-700" : "text-amber-800"}>
+              {p.boundarySource === "SURVEY" ? "✓ Surveyed" : p.boundarySource === "TEAM" ? "Drawn by Gambia Homes" : "Approximate (lister)"}
+            </span>
+          ) : (
+            <span className="text-slate-400">Not drawn</span>
+          ),
+      },
       { label: "Trust level", best: "high", hint: "most verified", value: (p) => p.trustLevel, render: (p) => <TrustBadge level={p.trustLevel} size="md" /> },
       {
         label: "Checks done",

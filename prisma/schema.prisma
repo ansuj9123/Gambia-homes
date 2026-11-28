@@ -126,29 +126,37 @@ model Agent {
 }
 
 model Property {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  title       String
-  description String
-  purpose     String // SALE | RENT
-  type        String // LAND | HOUSE | APARTMENT | COMPOUND | COMMERCIAL | SHORT_LET
-  region      String // see src/lib/constants.ts REGIONS
-  area        String
-  priceGmd    Int // sale price, or rent per period, in dalasi
-  rentPeriod  String? // MONTH | NIGHT (rentals only)
-  bedrooms    Int?
-  bathrooms   Int?
-  plotSqm     Int?
-  tenure      String? // LEASEHOLD | CUSTOMARY | UNKNOWN
-  lat         Float
-  lng         Float
-  trustLevel  Int      @default(0) // 0 unverified .. 4 fully verified
-  status      String   @default("PENDING") // PENDING | LIVE | REJECTED | SOLD | WITHDRAWN
-  featured    Boolean  @default(false)
-  photos      String   @default("[]") // JSON cache of PropertyPhoto rows in order: [{ src, thumb, w, h }]
-  sample      Boolean  @default(false) // demo data flag
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                String    @id @default(cuid())
+  slug              String    @unique
+  title             String
+  description       String
+  purpose           String // SALE | RENT
+  type              String // LAND | HOUSE | APARTMENT | COMPOUND | COMMERCIAL | SHORT_LET
+  region            String // see src/lib/constants.ts REGIONS
+  area              String
+  priceGmd          Int // sale price, or rent per period, in dalasi
+  rentPeriod        String? // MONTH | NIGHT (rentals only)
+  bedrooms          Int?
+  bathrooms         Int?
+  plotSqm           Int?
+  tenure            String? // LEASEHOLD | CUSTOMARY | UNKNOWN
+  lat               Float
+  lng               Float
+  trustLevel        Int       @default(0) // 0 unverified .. 4 fully verified
+  status            String    @default("PENDING") // PENDING | LIVE | REJECTED | SOLD | WITHDRAWN
+  featured          Boolean   @default(false)
+  photos            String    @default("[]") // JSON cache of PropertyPhoto rows in order: [{ src, thumb, w, h }]
+  // Plot boundary shown on the satellite map: JSON [{ lat, lng, label? }]
+  boundary          String?
+  boundarySource    String? // LISTER (drawn by the agent) | TEAM (drawn by staff) | SURVEY (from a verification survey)
+  boundaryUpdatedAt DateTime?
+  // Neighbourhood basics, as described by the lister
+  roadAccess        String? // TARRED | LATERITE | TRACK
+  electricity       String? // GRID | NEARBY | SOLAR | NONE
+  water             String? // MAINS | BOREHOLE | WELL | NONE
+  sample            Boolean   @default(false) // demo data flag
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   agentId       String
   agent         Agent               @relation(fields: [agentId], references: [id])
@@ -292,4 +300,11 @@ model VerificationEvidence {
   createdAt    DateTime          @default(now())
 
   @@index([orderId])
+}
+
+// Nearby places from OpenStreetMap, cached per ~100 m grid cell so pages stay fast.
+model NearbyCache {
+  key       String   @id // "lat,lng" rounded to 3 decimals
+  data      String // JSON result
+  fetchedAt DateTime @default(now())
 }

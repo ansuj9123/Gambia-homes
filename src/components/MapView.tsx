@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CircleMarker, MapContainer, Polygon, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { CircleMarker, LayersControl, MapContainer, Polygon, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import type { LatLngBoundsExpression } from "leaflet";
 import { useCurrency } from "./CurrencyProvider";
 import { formatMoney, rentSuffix } from "@/lib/format";
@@ -30,12 +30,33 @@ export type MapViewProps = {
   startDrawing?: boolean;
   onDrawn?: (polygon: LatLng[]) => void;
   onClear?: () => void;
+  /** A plot boundary to outline (yellow), e.g. on a listing page. */
+  boundary?: { points: LatLng[]; labels?: (string | undefined)[]; verified: boolean } | null;
+  /** Which base layer to start on. */
+  defaultLayer?: "map" | "satellite";
+  /** Wording for the drawing buttons (defaults suit search areas). */
+  drawLabels?: { draw: string; redraw: string; clear: string };
 };
 
-function FitBounds({ points, polygon }: { points: MapPoint[]; polygon?: LatLng[] | null }) {
+// Satellite imagery: Mapbox when a token is configured, otherwise Esri World Imagery
+// (check Esri's terms for commercial use before launch, or add a Mapbox token).
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+const SATELLITE = MAPBOX_TOKEN
+  ? {
+      url: `https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/{z}/{x}/{y}@2x?access_token=${MAPBOX_TOKEN}`,
+      attribution: '&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; Maxar',
+    }
+  : {
+      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics and the GIS User Community",
+    };
+
+function FitBounds({ points, polygon, boundary }: { points: MapPoint[]; polygon?: LatLng[] | null; boundary?: LatLng[] | null }) {
   const map = useMap();
-  const key = JSON.stringify([polygon, points.map((p) => [p.lat, p.lng])]);
+  const key = JSON.stringify([boundary, polygon, points.map((p) => [p.lat, p.lng])]);
   useEffect(() => {
+    // A plot boundary wins (zoom right in), then a drawn search area, then the listings.
+    if (boundary && boundary.length >= 3) return void map.fitBounds(boundary as LatLngBoundsExpression, { padding: [40, 40], maxZoom: 19 });
     const target: [number, number][] = polygon?.length ? polygon : points.map((p) => [p.lat, p.lng]);
     if (target.length === 1) map.setView(target[0], 14);
     else if (target.length > 1) map.fitBounds(target as LatLngBoundsExpression, { padding: [30, 30] });
@@ -64,7 +85,18 @@ function DrawEvents({ active, onAdd }: { active: boolean; onAdd: (p: LatLng) => 
 
 const btn = "rounded-lg px-3 py-1.5 text-sm font-semibold shadow";
 
-export default function MapView({ points, height = 520, polygon, drawable = false, startDrawing = false, onDrawn, onClear }: MapViewProps) {
+export default function MapView({
+  points,
+  height = 520,
+  polygon,
+  drawable = false,
+  startDrawing = false,
+  onDrawn,
+  onClear,
+  boundary,
+  defaultLayer = "map",
+  drawLabels = { draw: "Draw an area", redraw: "Redraw area", clear: "Clear area" },
+}: MapViewProps) {
   const { currency } = useCurrency();
   const [drawing, setDrawing] = useState(startDrawing);
   const [draft, setDraft] = useState<LatLng[]>([]);
@@ -79,12 +111,34 @@ export default function MapView({ points, height = 520, polygon, drawable = fals
 
   return (
     <div style={{ height }} className="relative overflow-hidden rounded-xl border border-slate-200">
-      <MapContainer center={[13.4, -16.4]} zoom={9} scrollWheelZoom className="h-full w-full">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <FitBounds points={points} polygon={polygon} />
+      <MapContainer center={[13.4, -16.4]} zoom={9} maxZoom={19} scrollWheelZoom className="h-full w-full">
+        <LayersControl position="bottomleft">
+          <LayersControl.BaseLayer checked={defaultLayer === "map"} name="Map">
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              maxZoom={19}
+            />
+          </LayersControl.BaseLayer>
+          <LayersControl.BaseLayer checked={defaultLayer === "satellite"} name="Satellite">
+            <TileLayer attribution={SATELLITE.attribution} url={SATELLITE.url} maxZoom={19} maxNativeZoom={18} />
+          </LayersControl.BaseLayer>
+        </LayersControl>
+        <FitBounds points={points} polygon={polygon} boundary={boundary?.points} />
+
+        {boundary && boundary.points.length >= 3 && !drawing && (
+          <>
+            <Polygon
+              positions={boundary.points}
+              pathOptions={{ color: "#facc15", weight: 3, dashArray: boundary.verified ? undefined : "8 6", fillColor: "#facc15", fillOpacity: 0.15 }}
+            />
+            {boundary.points.map((p, i) => (
+              <CircleMarker key={`b${i}`} center={p} radius={4} pathOptions={{ color: "#facc15", weight: 2, fillColor: "#0f172a", fillOpacity: 1 }}>
+                <Tooltip direction="top">{boundary.labels?.[i] ?? `Corner ${i + 1}`}: {p[0].toFixed(6)}, {p[1].toFixed(6)}</Tooltip>
+              </CircleMarker>
+            ))}
+          </>
+        )}
         <DrawEvents active={drawing} onAdd={add} />
 
         {polygon && !drawing && (
@@ -141,11 +195,11 @@ export default function MapView({ points, height = 520, polygon, drawable = fals
           {!drawing ? (
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" onClick={() => { setDraft([]); setDrawing(true); }} className={`${btn} bg-white text-slate-900 hover:bg-slate-50`}>
-                ✏️ {polygon ? "Redraw area" : "Draw an area"}
+                ✏️ {polygon || boundary ? drawLabels.redraw : drawLabels.draw}
               </button>
-              {polygon && (
+              {(polygon || boundary) && onClear && (
                 <button type="button" onClick={onClear} className={`${btn} bg-white text-red-700 hover:bg-slate-50`}>
-                  ✕ Clear area
+                  ✕ {drawLabels.clear}
                 </button>
               )}
             </div>
@@ -153,7 +207,7 @@ export default function MapView({ points, height = 520, polygon, drawable = fals
             <>
               <p role="status" className="rounded-lg bg-slate-900/85 px-3 py-2 text-right text-sm text-white shadow">
                 {draft.length < 3
-                  ? `Tap the map to mark the corners of your area (${draft.length} so far, at least 3).`
+                  ? `Tap the map to mark each corner (${draft.length} so far, at least 3).`
                   : `${draft.length} corners · about ${areaKm2(draft).toFixed(areaKm2(draft) < 1 ? 2 : 1)} km². Tap the first corner or Finish.`}
               </p>
               <div className="flex flex-wrap justify-end gap-2">

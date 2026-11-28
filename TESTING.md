@@ -315,6 +315,90 @@ Close the private window.
 - [ ] **13.12** On your phone (or a narrow window), open **Land → Draw an area**.
   **Expect:** the map appears straight away above the filters; tapping the map adds corners.
 
+## Part 14 — Area pages for Google and share previews (S11, L7)
+
+- [ ] **14.1** Open http://localhost:3000/land-for-sale/brikama.
+  **Expect:** a page titled "Land for sale in Brikama" with breadcrumbs, a short intro, stat boxes (listings, price range, typical price per sqm, site-verified), the listings, "Land for sale nearby" and "More in Brikama" links, and a "Buying safely" section.
+- [ ] **14.2** Switch the currency to **GMD**.
+  **Expect:** the price stats and cards change to dalasi.
+- [ ] **14.3** Try other addresses: `/houses-for-rent/kololi`, `/short-lets/kololi`, `/property-for-sale/west-coast`, `/land-for-sale/the-gambia`.
+  **Expect:** each has a matching heading ("Houses to rent in Kololi", "Property for sale in West Coast Region"…). Rental pages show prices per month (short lets per night).
+- [ ] **14.4** Open `/land-for-sale/london` and `/flats/brikama`.
+  **Expect:** "404 This page could not be found."
+- [ ] **14.5** Open `/land-for-sale/basse` (no listings there).
+  **Expect:** a friendly "no land for sale in Basse right now" message and links to other places.
+- [ ] **14.6** On the home page, scroll to **Popular searches**.
+  **Expect:** links like "Apartments to rent in Kololi (2)"; each opens the matching area page.
+- [ ] **14.7** In the footer, check **Browse**.
+  **Expect:** links to Land for sale, Houses for sale, Houses to rent, Apartments to rent, Short lets, Land in West Coast Region.
+- [ ] **14.8** Open any listing.
+  **Expect:** the breadcrumb at the top now links to area pages (e.g. "Land for sale / West Coast / Brikama").
+- [ ] **14.9** Open http://localhost:3000/sitemap.xml.
+  **Expect:** a list of web addresses: the home page, area pages and your own listings (sample listings are left out on purpose).
+- [ ] **14.10** Open http://localhost:3000/robots.txt.
+  **Expect:** private pages (admin, agent, account…) are listed under "Disallow", plus a link to the sitemap.
+- [ ] **14.11** Open a listing's preview image: http://localhost:3000/og/property/ followed by the listing's address name (the part after `/property/`). Try one with a photo and one without.
+  **Expect:** a 1200×630 card with the title, price in £ and dalasi, size, trust badge and (if it has one) the cover photo.
+- [ ] **14.12** Open http://localhost:3000/og/area/land-for-sale/brikama.
+  **Expect:** a dark blue card "Land for sale in Brikama · 3 listings from £…".
+- [ ] **14.13** Real share test (optional): run `npm run tunnel`, copy a listing link using the tunnel address, and paste it into a WhatsApp chat to yourself.
+  **Expect:** a preview with the picture, title and price appears before you send. (The first preview can take a few seconds.)
+
+## Part 15 — Plot boundaries on a satellite map (L8)
+
+The sample data includes two boundaries: a **surveyed** one on "Fenced 500 sqm plot near Brikama highway" and a **lister-drawn** one on "Corner plot in Tanji with sea breeze".
+
+- [ ] **15.1** Open the listing **"Fenced 500 sqm plot near Brikama highway"** and scroll to **Location and plot boundary**.
+  **Expect:** a satellite photo zoomed in on the plot with a **solid yellow** outline, a green **"✓ Surveyed boundary"** label, "Area inside the boundary: about 496 sqm · listed as 500 sqm", and a **Corner GPS points (4)** list you can open.
+- [ ] **15.2** Hover over (or tap) a corner dot.
+  **Expect:** its name and GPS coordinates.
+- [ ] **15.3** Use the layers button at the bottom left of the map to switch to **Map**, then back to **Satellite**.
+  **Expect:** the street map and the satellite photo swap; the outline stays.
+- [ ] **15.4** Click **Open in Google Maps**.
+  **Expect:** Google Maps opens at the plot.
+- [ ] **15.5** Open **"Corner plot in Tanji with sea breeze"**.
+  **Expect:** a **dashed** yellow outline and an amber **"Approximate boundary drawn by the lister"** label saying it isn't checked.
+- [ ] **15.6** Open a listing with no boundary (e.g. "Plot in Kartong near the river").
+  **Expect:** a normal map titled **Location**, with a note that no boundary has been drawn and how to switch to Satellite.
+- [ ] **15.7** Sign in as the agent for the Tanji plot (phone code with `3000001`), open **Agent portal → Corner plot in Tanji → Edit**, and find **Plot boundary**.
+  **Expect:** a satellite map with the current boundary and a box of corner GPS points.
+- [ ] **15.8** Click **✏️ Redraw boundary**, tap 4 corners on the map, then **Finish**.
+  **Expect:** the GPS box fills with "Corner 1…4" and the size in sqm updates. Nothing is saved yet.
+- [ ] **15.9** Replace the GPS box with points far away, e.g. `13.2745, -16.6515` and three more nearby lines, then **Save boundary**.
+  **Expect:** "The boundary is more than 3 km from the listing's location…"
+- [ ] **15.10** Draw a boundary about twice the listed size and **Save boundary**, then open the public listing.
+  **Expect:** "Boundary saved: … sqm"; on the listing, an amber warning that the drawn area differs from the listed size by more than 15%.
+- [ ] **15.11** Back in the editor, clear the GPS box and click **Save (no boundary)**.
+  **Expect:** "Boundary removed." The listing goes back to the plain Location map.
+- [ ] **15.12** As **admin**, open **Admin → Pending/Live listings → Photos & details** on any listing.
+  **Expect:** the same **Plot boundary** editor. A boundary saved by admin is labelled "Boundary drawn by Gambia Homes".
+- [ ] **15.13** In a verification case with a completed GPS survey (Part 9), look at **Publish the report**.
+  **Expect:** a ticked box "Show the surveyed boundary (… corners) on the public listing's satellite map". After publishing, the listing shows "✓ Surveyed boundary", and the agent can no longer change it ("Only our team can change it").
+- [ ] **15.14** Compare the Brikama plot, the Tanji plot and the Kartong plot (Part 12).
+  **Expect:** a **Plot boundary** row: "✓ Surveyed", "Approximate (lister)", "Not drawn".
+
+## Part 16 — Neighbourhood information (L9)
+
+**Note:** nearby places come live from OpenStreetMap. During development the main OpenStreetMap server refused requests from this internet connection, so step 16.4 may show "couldn't be loaded". That's the expected fallback. Try again later or on another network.
+
+- [ ] **16.1** Open the listing **"Furnished 2-bed apartment in Kololi"** and scroll to **Neighbourhood**.
+  **Expect:** three boxes: Road access "Tarred road", Electricity "NAWEC grid connected", Water "NAWEC mains water", with "As described by the lister".
+- [ ] **16.2** Open **"Plot in Soma near the junction"**.
+  **Expect:** all three say "Not stated", with "The lister hasn't described road, power or water yet. Ask them before viewing."
+- [ ] **16.3** Open a listing and watch the Neighbourhood section load.
+  **Expect:** the rest of the page appears straight away; a grey "Finding schools, clinics, markets and beaches nearby…" box shows until places load.
+- [ ] **16.4** Wait up to 15 seconds.
+  **Expect (if OpenStreetMap is reachable):** cards for Schools, Health centres, Pharmacies, Markets, Mosques and churches, Banks, Police and Beaches, each with how many are within 3 km (8 km for beaches) and the nearest few with distances.
+  **Expect (if it isn't):** "Nearby places couldn't be loaded right now. Try again later." The rest of the page still works.
+- [ ] **16.5** Reload the same listing.
+  **Expect:** if places loaded before, they now appear almost instantly (saved for 30 days).
+- [ ] **16.6** Open **List a property**.
+  **Expect:** new **Road access**, **Electricity** and **Water** dropdowns (all optional).
+- [ ] **16.7** As an agent (Part 8), edit a live listing and change **Water**, then save.
+  **Expect:** "…back in review…" (like other detail changes); the new value shows once approved.
+- [ ] **16.8** Compare two houses (Part 12).
+  **Expect:** **Road access**, **Electricity** and **Water** rows.
+
 ---
 
 ## What isn't testable yet

@@ -95,3 +95,24 @@ export const CURRENCY_CODES = Object.keys(CURRENCIES) as Currency[];
 
 export const labelFor = (list: readonly { value: string; label: string }[], value?: string | null) =>
   list.find((x) => x.value === value)?.label ?? value ?? "";
+
+// Neighbourhood basics a lister describes (shown with "as described by the lister").
+export const ROAD_ACCESS = [
+  { value: "TARRED", label: "Tarred road" },
+  { value: "LATERITE", label: "Laterite (dirt) road" },
+  { value: "TRACK", label: "Footpath or track only" },
+] as const;
+
+export const ELECTRICITY = [
+  { value: "GRID", label: "NAWEC grid connected" },
+  { value: "NEARBY", label: "Grid poles nearby, not connected" },
+  { value: "SOLAR", label: "Solar only" },
+  { value: "NONE", label: "No electricity" },
+] as const;
+
+export const WATER = [
+  { value: "MAINS", label: "NAWEC mains water" },
+  { value: "BOREHOLE", label: "Borehole" },
+  { value: "WELL", label: "Well" },
+  { value: "NONE", label: "No water supply" },
+] as const;

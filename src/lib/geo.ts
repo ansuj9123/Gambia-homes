@@ -53,3 +53,41 @@ export function areaKm2(polygon: LatLng[]) {
   }
   return Math.abs(sum) / 2;
 }
+
+// ---------- GPS points typed by people (surveys, plot boundaries) ----------
+
+export type GpsPoint = { lat: number; lng: number; label?: string };
+
+export function parseGps(json: string | null | undefined): GpsPoint[] {
+  try {
+    const v = JSON.parse(json ?? "[]");
+    return Array.isArray(v) ? v.filter((p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** "13.27, -16.65, NE corner" per line → points. Returns an error message for bad lines. */
+export function parseGpsLines(text: string): { points: GpsPoint[] } | { error: string } {
+  const points: GpsPoint[] = [];
+  for (const [i, raw] of text.split(/\r?\n/).entries()) {
+    const line = raw.trim();
+    if (!line) continue;
+    const [latS, lngS, ...rest] = line.split(",");
+    const lat = Number(latS);
+    const lng = Number(lngS);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 13 || lat > 13.9 || lng < -16.9 || lng > -13.7) {
+      return { error: `Line ${i + 1}: use "latitude, longitude, label" with a point inside The Gambia, e.g. 13.2745, -16.6512, NE corner` };
+    }
+    points.push({ lat, lng, label: rest.join(",").trim() || undefined });
+  }
+  if (points.length > 50) return { error: "Up to 50 GPS points." };
+  return { points };
+}
+
+export const gpsToLines = (points: GpsPoint[]) => points.map((p) => `${p.lat}, ${p.lng}${p.label ? `, ${p.label}` : ""}`).join("\n");
+
+export const gpsToPolygon = (points: GpsPoint[]): LatLng[] => points.map((p) => [p.lat, p.lng]);
+
+/** Polygon area in square metres (for comparing a drawn boundary with the listed plot size). */
+export const areaSqm = (polygon: LatLng[]) => Math.round(areaKm2(polygon) * 1_000_000);

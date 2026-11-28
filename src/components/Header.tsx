@@ -68,10 +68,25 @@ export function Header({ user }: { user: AccountUser | null }) {
 export function Footer() {
   return (
     <footer className="mt-16 border-t border-slate-200 bg-white">
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 text-sm text-slate-600 md:grid-cols-3">
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 text-sm text-slate-600 md:grid-cols-4">
         <div>
           <p className="font-semibold text-slate-900">Gambia Homes</p>
           <p className="mt-1">Verified property in The Gambia, for Gambians at home and abroad.</p>
+        </div>
+        <div>
+          <p className="font-semibold text-slate-900">Browse</p>
+          <ul className="mt-1 space-y-1">
+            {[
+              ["/land-for-sale/the-gambia", "Land for sale"],
+              ["/houses-for-sale/the-gambia", "Houses for sale"],
+              ["/houses-for-rent/the-gambia", "Houses to rent"],
+              ["/apartments-for-rent/the-gambia", "Apartments to rent"],
+              ["/short-lets/the-gambia", "Short lets"],
+              ["/land-for-sale/west-coast", "Land in West Coast Region"],
+            ].map(([href, label]) => (
+              <li key={href}><Link href={href} className="hover:text-brand-700 hover:underline">{label}</Link></li>
+            ))}
+          </ul>
         </div>
         <div>
           <p className="font-semibold text-slate-900">Stay safe</p>

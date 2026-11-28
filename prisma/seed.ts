@@ -84,7 +84,45 @@ async function main() {
       data: { ...data, slug: slug(l.title, i), status: "LIVE", sample: true, agentId: ids[agent] },
     });
   }
+  // Sample plot boundaries (rectangles around the sample points) to demo the satellite boundary view.
+  const rect = (lat: number, lng: number, wM: number, hM: number) => {
+    const dLat = hM / 2 / 111_320;
+    const dLng = wM / 2 / (111_320 * Math.cos((lat * Math.PI) / 180));
+    return [
+      { lat: +(lat + dLat).toFixed(6), lng: +(lng - dLng).toFixed(6), label: "NW corner" },
+      { lat: +(lat + dLat).toFixed(6), lng: +(lng + dLng).toFixed(6), label: "NE corner" },
+      { lat: +(lat - dLat).toFixed(6), lng: +(lng + dLng).toFixed(6), label: "SE corner" },
+      { lat: +(lat - dLat).toFixed(6), lng: +(lng - dLng).toFixed(6), label: "SW corner" },
+    ];
+  };
+  for (const [slugStart, w, h, source] of [["fenced-500-sqm-plot-near-brikama", 20, 25, "SURVEY"], ["corner-plot-in-tanji", 20, 25, "LISTER"]] as const) {
+    const p = await db.property.findFirst({ where: { slug: { startsWith: slugStart } } });
+    if (p) await db.property.update({ where: { id: p.id }, data: { boundary: JSON.stringify(rect(p.lat, p.lng, w, h)), boundarySource: source, boundaryUpdatedAt: new Date() } });
+  }
+
+  // Sample road / power / water details (left blank on a couple of listings to show "Not stated").
+  await applySampleNeighbourhood();
+
   console.log(`Seeded ${agents.length} agents, ${listings.length} listings and admin ${adminEmail}.`);
 }
 
-main().finally(() => db.$disconnect());
+export async function applySampleNeighbourhood() {
+  const towns = ["Kololi", "Bakau", "Fajara", "Cape Point", "Serrekunda", "Kerr Serign", "Kanifing", "Banjul", "Brusubi", "Bijilo"];
+  const suburbs = ["Brikama", "Sukuta", "Busumbala", "Yundum"];
+  const rows = await db.property.findMany({ where: { sample: true }, select: { id: true, area: true, type: true } });
+  for (const r of rows) {
+    if (r.area === "Soma" || r.area === "Farato") continue; // intentionally not stated
+    const data = towns.includes(r.area)
+      ? { roadAccess: "TARRED", electricity: "GRID", water: "MAINS" }
+      : suburbs.includes(r.area)
+        ? { roadAccess: "LATERITE", electricity: r.type === "LAND" ? "NEARBY" : "GRID", water: r.type === "LAND" ? "BOREHOLE" : "MAINS" }
+        : { roadAccess: r.area === "Kartong" ? "TRACK" : "LATERITE", electricity: r.type === "LAND" ? "NEARBY" : "SOLAR", water: r.area === "Gunjur" ? "WELL" : "BOREHOLE" };
+    await db.property.update({ where: { id: r.id }, data });
+  }
+}
+
+if (process.argv.includes("--neighbourhood-only")) {
+  applySampleNeighbourhood().finally(() => db.$disconnect());
+} else {
+  main().finally(() => db.$disconnect());
+}

@@ -7,7 +7,7 @@ import { requestOrigin } from "@/lib/request-origin";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { auth } from "@/auth";
-import { AREA_COORDS, REGIONS, TENURES, TYPES, VERIFICATION_PRODUCTS, regionForArea } from "@/lib/constants";
+import { AREA_COORDS, ELECTRICITY, REGIONS, ROAD_ACCESS, TENURES, TYPES, VERIFICATION_PRODUCTS, WATER, regionForArea } from "@/lib/constants";
 import { slugify } from "@/lib/format";
 import { normalizePhone } from "@/lib/phone";
 import { addPhotos } from "@/lib/photos";
@@ -120,6 +120,9 @@ const listingSchema = z
     bathrooms: int("Bathrooms must be a whole number.").max(50).optional(),
     plotSqm: int("Plot size must be a whole number.").max(10_000_000).optional(),
     tenure: z.enum(tenureValues).optional(),
+    roadAccess: z.enum(ROAD_ACCESS.map((o) => o.value) as [string, ...string[]]).optional(),
+    electricity: z.enum(ELECTRICITY.map((o) => o.value) as [string, ...string[]]).optional(),
+    water: z.enum(WATER.map((o) => o.value) as [string, ...string[]]).optional(),
     lat: z.coerce.number().min(13).max(13.9).optional(),
     lng: z.coerce.number().min(-16.9).max(-13.7).optional(),
     contactName: z.string({ required_error: "Please enter your name." }).min(2, "Please enter your name.").max(100),
@@ -167,6 +170,9 @@ export async function createListing(_prev: FormState, fd: FormData): Promise<For
       bathrooms: d.bathrooms,
       plotSqm: d.plotSqm,
       tenure: d.tenure ?? "UNKNOWN",
+      roadAccess: d.roadAccess,
+      electricity: d.electricity,
+      water: d.water,
       lat: d.lat ?? fallback[0],
       lng: d.lng ?? fallback[1],
       agentId: agent.id,

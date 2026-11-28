@@ -10,6 +10,8 @@ import { setListingAvailability } from "@/app/agent-actions";
 import { PhotoManager } from "@/components/PhotoManager";
 import { AgentListingForm } from "@/components/AgentListingForm";
 import { TrustBadge } from "@/components/TrustBadge";
+import { BoundaryEditor } from "@/components/BoundaryEditor";
+import { parseGps } from "@/lib/geo";
 
 export const metadata: Metadata = { title: "Edit listing — Agent portal" };
 
@@ -47,6 +49,19 @@ export default async function AgentListingPage({ params }: { params: Promise<{ i
         <h2 className="mb-1 text-lg font-semibold">Photos</h2>
         <p className="mb-3 text-sm text-slate-500">Changes appear on the site straight away. Use ← → to reorder; the first photo is the cover.</p>
         <PhotoManager listingId={p.id} initial={parsePhotos(p.photos)} />
+      </section>
+
+      <section className={section}>
+        <h2 className="mb-1 text-lg font-semibold">Plot boundary</h2>
+        <p className="mb-3 text-sm text-slate-500">Show buyers exactly what&apos;s for sale on a satellite map.</p>
+        <BoundaryEditor
+          listingId={p.id}
+          point={{ id: p.id, slug: p.slug, title: p.title, lat: p.lat, lng: p.lng, priceGmd: p.priceGmd, rentPeriod: p.rentPeriod, trustLevel: p.trustLevel }}
+          initial={parseGps(p.boundary)}
+          source={p.boundarySource}
+          locked={closed || p.boundarySource === "SURVEY"}
+          listedSqm={p.plotSqm}
+        />
       </section>
 
       <section className={section}>

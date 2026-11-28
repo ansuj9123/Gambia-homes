@@ -6,7 +6,7 @@ Last updated: 22 November 2026 (verification workflow added)
 
 **Roles:** Diaspora buyer (lives abroad) · Local user (lives in The Gambia) · Agent (agent, developer or owner listing property) · Admin (Gambia Homes staff) · Field team (field agents, partner lawyers and surveyors)
 
-**Summary:** 95 stories · 58 done · 32 to do · 5 blocked
+**Summary:** 95 stories · 62 done · 28 to do · 5 blocked
 
 ---
 
@@ -24,7 +24,7 @@ Last updated: 22 November 2026 (verification workflow added)
 | S8 | As a local user, I want to find rentals, student rooms and short lets, so that the site is useful beyond buying. | ✅ |
 | S9 | As a buyer, I want to draw a search area on the map, so that I can search an exact neighbourhood. | ✅ (draw, undo, redraw, clear; works with filters, saved searches and shared links) |
 | S10 | As a buyer, I want to compare properties side by side, so that I can decide between a shortlist. | ✅ (up to 4, best values highlighted, shareable link) |
-| S11 | As a buyer, I want area pages (e.g. "Land for sale in Brikama") to show up on Google, so that I can find the site by searching. | 🔲 |
+| S11 | As a buyer, I want area pages (e.g. "Land for sale in Brikama") to show up on Google, so that I can find the site by searching. | ✅ (area pages, sitemap, robots.txt, structured data; appears on Google once the site is live) |
 
 ## 2. Listing pages and trust
 
@@ -36,9 +36,9 @@ Last updated: 22 November 2026 (verification workflow added)
 | L4 | As a buyer, I want clear warnings about deposits and scams, so that I protect my money. | ✅ |
 | L5 | As a buyer, I want to see more listings in the same area, so that I can find alternatives. | ✅ |
 | L6 | As a buyer, I want a "Buying from abroad" guide, so that I understand the safe buying steps. | ✅ |
-| L7 | As a buyer, I want a link preview when I share a listing on WhatsApp or Facebook, so that family can see it at a glance. | 🔲 |
-| L8 | As a buyer, I want plot boundaries drawn on a satellite map, so that I can see exactly what I'm buying. | 🔲 |
-| L9 | As a buyer, I want nearby schools, clinics, markets, beaches and road/power/water information, so that I understand the neighbourhood. | 🔲 |
+| L7 | As a buyer, I want a link preview when I share a listing on WhatsApp or Facebook, so that family can see it at a glance. | ✅ (preview cards with photo, price and trust badge) |
+| L8 | As a buyer, I want plot boundaries drawn on a satellite map, so that I can see exactly what I'm buying. | ✅ (lister, team or surveyed boundaries; satellite view; size check) |
+| L9 | As a buyer, I want nearby schools, clinics, markets, beaches and road/power/water information, so that I understand the neighbourhood. | ✅ (road/power/water from the lister; nearby places from OpenStreetMap; the live lookup was blocked from the development connection) |
 | L10 | As a buyer, I want area price guides and price history, so that I know if the price is fair. | 🔲 |
 | L11 | As an investor, I want a rental yield and return calculator, so that I can assess an investment. | 🔲 |
 

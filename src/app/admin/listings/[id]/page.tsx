@@ -8,6 +8,8 @@ import { TRUST_LEVELS, TYPES, labelFor } from "@/lib/constants";
 import { formatMoney, rentSuffix } from "@/lib/format";
 import { updateListing } from "@/app/actions";
 import { PhotoManager } from "@/components/PhotoManager";
+import { BoundaryEditor } from "@/components/BoundaryEditor";
+import { parseGps } from "@/lib/geo";
 
 export const metadata: Metadata = { title: "Listing — Admin" };
 
@@ -38,6 +40,19 @@ export default async function AdminListingPage({ params }: { params: Promise<{ i
       <section className="rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="mb-3 text-lg font-semibold">Photos</h2>
         <PhotoManager listingId={p.id} initial={parsePhotos(p.photos)} />
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 className="mb-1 text-lg font-semibold">Plot boundary</h2>
+        <p className="mb-3 text-sm text-slate-500">Show buyers exactly what&apos;s for sale on a satellite map.</p>
+        <BoundaryEditor
+          listingId={p.id}
+          point={{ id: p.id, slug: p.slug, title: p.title, lat: p.lat, lng: p.lng, priceGmd: p.priceGmd, rentPeriod: p.rentPeriod, trustLevel: p.trustLevel }}
+          initial={parseGps(p.boundary)}
+          source={p.boundarySource}
+          locked={false}
+          listedSqm={p.plotSqm}
+        />
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5">

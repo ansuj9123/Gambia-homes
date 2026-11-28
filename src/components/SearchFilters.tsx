@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { CURRENCIES, PURPOSES, REGIONS, TRUST_LEVELS, TYPES } from "@/lib/constants";
 import type { ParsedSearch } from "@/lib/search";
 import { useCurrency } from "./CurrencyProvider";
@@ -101,7 +102,7 @@ export function SearchFilters({ s }: { s: ParsedSearch }) {
       </div>
       <div className="flex gap-2">
         <button className="flex-1 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Search</button>
-        <a href="/search" className="rounded-lg border border-slate-300 px-4 py-2 text-sm">Clear</a>
+        <Link href="/search" className="rounded-lg border border-slate-300 px-4 py-2 text-sm">Clear</Link>
       </div>
     </form>
   );

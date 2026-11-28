@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { TRUST_LEVELS } from "@/lib/constants";
-import { OUTCOMES, caseAccess } from "@/lib/verification";
+import { OUTCOMES, caseAccess, parseGps } from "@/lib/verification";
 import { CaseView } from "@/components/CaseView";
 import { AssignForm, PublishForm } from "@/components/VerificationForms";
 
@@ -69,6 +69,7 @@ export default async function AdminCasePage({ params }: { params: Promise<{ id: 
             outcomes={OUTCOMES}
             defaults={{ outcome: o.outcome ?? "", summary: o.summary ?? "" }}
             trustOptions={TRUST_LEVELS.filter((t) => t.level > o.property.trustLevel).map((t) => ({ level: t.level, label: t.label }))}
+            surveyCorners={o.surveyedAt ? parseGps(o.gpsPoints).length : 0}
           />
         </section>
       )}

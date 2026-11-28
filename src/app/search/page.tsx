@@ -10,7 +10,8 @@ import { PropertyCard } from "@/components/PropertyCard";
 import { SearchFilters } from "@/components/SearchFilters";
 import { SearchMap } from "@/components/SearchMap";
 
-export const metadata: Metadata = { title: "Search property — Gambia Homes" };
+// Filtered search results are endless combinations; the clean area pages (/land-for-sale/brikama) are what search engines index.
+export const metadata: Metadata = { title: "Search property — Gambia Homes", robots: { index: false, follow: true } };
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;

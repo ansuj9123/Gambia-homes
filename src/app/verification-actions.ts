@@ -10,7 +10,7 @@ import { saveFile } from "@/lib/storage";
 import { buildReportPdf } from "@/lib/report-pdf";
 import { notifyReportReady } from "@/lib/notify";
 import { requestOrigin } from "@/lib/request-origin";
-import { OUTCOMES, REGISTRY_OUTCOMES, STAFF_ROLES, caseAccess, parseGpsLines, type Stage } from "@/lib/verification";
+import { OUTCOMES, REGISTRY_OUTCOMES, STAFF_ROLES, caseAccess, parseGps, parseGpsLines, type Stage } from "@/lib/verification";
 import type { FormState } from "./actions";
 
 const val = (fd: FormData, k: string) => {
@@ -158,6 +158,16 @@ export async function publishReport(_prev: FormState, fd: FormData): Promise<For
   const trust = Number(val(fd, "trustLevel"));
   if (outcome === "VERIFIED" && Number.isInteger(trust) && trust > order.property.trustLevel && trust <= 4) {
     await db.property.update({ where: { id: order.propertyId }, data: { trustLevel: trust } });
+    revalidatePath(`/property/${order.property.slug}`);
+  }
+
+  // Optionally publish the surveyed boundary on the listing (the survey is the best source there is).
+  const corners = parseGps(order.gpsPoints);
+  if (fd.get("showBoundary") === "on" && order.surveyedAt && corners.length >= 3) {
+    await db.property.update({
+      where: { id: order.propertyId },
+      data: { boundary: JSON.stringify(corners), boundarySource: "SURVEY", boundaryUpdatedAt: new Date() },
+    });
     revalidatePath(`/property/${order.property.slug}`);
   }
 

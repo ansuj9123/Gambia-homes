@@ -11,9 +11,12 @@ import { SaveButton } from "@/components/SaveButton";
 import { CompareButton } from "@/components/CompareProvider";
 import { TrustBadge } from "@/components/TrustBadge";
 import { PropertyForms } from "@/components/PropertyForms";
-import { Map } from "@/components/MapLoader";
+import { PlotBoundary } from "@/components/PlotBoundary";
+import { Neighbourhood } from "@/components/Neighbourhood";
 import { paymentsEnabled } from "@/lib/stripe";
 import { requestOrigin } from "@/lib/request-origin";
+import { absoluteUrl, areaPath, categoryFor, placeSlug } from "@/lib/seo";
+import { formatMoney as money, rentSuffix as perPeriod } from "@/lib/format";
 
 type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ payment?: string; tab?: string }> };
 
@@ -23,7 +26,24 @@ async function getProperty(slug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProperty((await params).slug);
-  return { title: p ? `${p.title} — Gambia Homes` : "Property not found" };
+  if (!p) return { title: "Property not found", robots: { index: false } };
+  const facts = [
+    p.bedrooms ? `${p.bedrooms} bedrooms` : null,
+    p.plotSqm ? `${p.plotSqm.toLocaleString("en-GB")} sqm` : null,
+    TRUST_LEVELS[p.trustLevel]?.label,
+  ].filter(Boolean).join(" · ");
+  const price = `${money(p.priceGmd, "GBP")}${perPeriod(p.rentPeriod)} (${money(p.priceGmd, "GMD")})`;
+  const description = `${labelFor(TYPES, p.type)} ${p.purpose === "RENT" ? "to rent" : "for sale"} in ${p.area}, ${p.region}: ${price}. ${facts}. ${p.description.slice(0, 120)}`;
+  const image = `/og/property/${p.slug}`;
+  return {
+    title: `${p.title} — ${p.area} | Gambia Homes`,
+    description: description.slice(0, 300),
+    alternates: { canonical: `/property/${p.slug}` },
+    // Sample listings must never appear on Google.
+    robots: p.sample ? { index: false, follow: true } : undefined,
+    openGraph: { title: `${p.title} · ${price}`, description: description.slice(0, 200), url: `/property/${p.slug}`, type: "website", images: [{ url: image, width: 1200, height: 630, alt: p.title }] },
+    twitter: { card: "summary_large_image", title: p.title, description: description.slice(0, 200), images: [image] },
+  };
 }
 
 export default async function PropertyPage({ params, searchParams }: Props) {
@@ -54,10 +74,31 @@ export default async function PropertyPage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
-      <nav className="mb-3 text-sm text-slate-500">
-        <Link href="/search" className="hover:underline">Search</Link> /{" "}
-        <Link href={`/search?region=${encodeURIComponent(p.region)}`} className="hover:underline">{p.region}</Link> /{" "}
-        <Link href={`/search?area=${encodeURIComponent(p.area)}`} className="hover:underline">{p.area}</Link>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "RealEstateListing",
+            name: p.title,
+            description: p.description,
+            url: absoluteUrl(`/property/${p.slug}`),
+            datePosted: p.createdAt.toISOString(),
+            image: absoluteUrl(`/og/property/${p.slug}`),
+            offers: { "@type": "Offer", price: p.priceGmd, priceCurrency: "GMD", businessFunction: p.purpose === "RENT" ? "LeaseOut" : "Sell" },
+            contentLocation: { "@type": "Place", name: `${p.area}, ${p.region}, The Gambia`, geo: { "@type": "GeoCoordinates", latitude: p.lat, longitude: p.lng } },
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
+      <nav aria-label="Breadcrumb" className="mb-3 text-sm text-slate-500">
+        <Link href={areaPath(categoryFor(p.purpose, p.type), "the-gambia")} className="hover:underline">{categoryFor(p.purpose, p.type).phrase.replace(/^./, (x) => x.toUpperCase())}</Link> /{" "}
+        <Link href={areaPath(categoryFor(p.purpose, p.type), placeSlug(p.region))} className="hover:underline">{p.region}</Link>
+        {p.area !== p.region && (
+          <>
+            {" / "}
+            <Link href={areaPath(categoryFor(p.purpose, p.type), placeSlug(p.area))} className="hover:underline">{p.area}</Link>
+          </>
+        )}
       </nav>
 
       {paymentCancelled && (
@@ -126,13 +167,16 @@ export default async function PropertyPage({ params, searchParams }: Props) {
             )}
           </section>
 
-          <section>
-            <h2 className="mb-2 text-lg font-semibold">Location</h2>
-            <Map height={320} points={[{ id: p.id, slug: p.slug, title: p.title, lat: p.lat, lng: p.lng, priceGmd: p.priceGmd, rentPeriod: p.rentPeriod, trustLevel: p.trustLevel }]} />
-            <p className="mt-1 text-xs text-slate-500">
-              {p.trustLevel >= 3 ? "GPS point recorded on site by a field agent." : "Approximate location provided by the lister."}
-            </p>
-          </section>
+          <PlotBoundary
+            point={{ id: p.id, slug: p.slug, title: p.title, lat: p.lat, lng: p.lng, priceGmd: p.priceGmd, rentPeriod: p.rentPeriod, trustLevel: p.trustLevel }}
+            boundaryJson={p.boundary}
+            source={p.boundarySource}
+            updatedAt={p.boundaryUpdatedAt}
+            listedSqm={p.plotSqm}
+            trustLevel={p.trustLevel}
+          />
+
+          <Neighbourhood lat={p.lat} lng={p.lng} road={p.roadAccess} power={p.electricity} water={p.water} />
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">

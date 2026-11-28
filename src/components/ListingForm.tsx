@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { PhotoPicker } from "./PhotoManager";
 import { useFormSubmit } from "./useFormSubmit";
 import { createListing } from "@/app/actions";
-import { REGIONS, TENURES, TYPES } from "@/lib/constants";
+import { ELECTRICITY, REGIONS, ROAD_ACCESS, TENURES, TYPES, WATER } from "@/lib/constants";
 
 const input = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
 const label = "mb-1 block text-sm font-medium text-slate-700";
@@ -120,6 +120,29 @@ export function ListingForm({ defaults = {} }: { defaults?: ListerDefaults }) {
               </select>
             </div>
           )}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className={label} htmlFor="roadAccess">Road access</label>
+            <select id="roadAccess" name="roadAccess" defaultValue={""} className={input}>
+              <option value="">Not stated</option>
+              {ROAD_ACCESS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={label} htmlFor="electricity">Electricity</label>
+            <select id="electricity" name="electricity" defaultValue={""} className={input}>
+              <option value="">Not stated</option>
+              {ELECTRICITY.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={label} htmlFor="water">Water</label>
+            <select id="water" name="water" defaultValue={""} className={input}>
+              <option value="">Not stated</option>
+              {WATER.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
         </div>
         <div className="rounded-lg bg-slate-50 p-3">
           <input type="hidden" name="lat" value={coords.lat} />

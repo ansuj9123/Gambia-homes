@@ -30,36 +30,7 @@ export const REGISTRY_OUTCOMES = [
   { value: "UNABLE", label: "Unable to confirm" },
 ] as const;
 
-export type GpsPoint = { lat: number; lng: number; label?: string };
-
-export function parseGps(json: string | null | undefined): GpsPoint[] {
-  try {
-    const v = JSON.parse(json ?? "[]");
-    return Array.isArray(v) ? v.filter((p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng)) : [];
-  } catch {
-    return [];
-  }
-}
-
-/** "13.27, -16.65, NE corner" per line → points. Returns an error message for bad lines. */
-export function parseGpsLines(text: string): { points: GpsPoint[] } | { error: string } {
-  const points: GpsPoint[] = [];
-  for (const [i, raw] of text.split(/\r?\n/).entries()) {
-    const line = raw.trim();
-    if (!line) continue;
-    const [latS, lngS, ...rest] = line.split(",");
-    const lat = Number(latS);
-    const lng = Number(lngS);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 13 || lat > 13.9 || lng < -16.9 || lng > -13.7) {
-      return { error: `Line ${i + 1}: use "latitude, longitude, label" with a point inside The Gambia, e.g. 13.2745, -16.6512, NE corner` };
-    }
-    points.push({ lat, lng, label: rest.join(",").trim() || undefined });
-  }
-  if (points.length > 50) return { error: "Up to 50 GPS points." };
-  return { points };
-}
-
-export const gpsToLines = (points: GpsPoint[]) => points.map((p) => `${p.lat}, ${p.lng}${p.label ? `, ${p.label}` : ""}`).join("\n");
+export { gpsToLines, parseGps, parseGpsLines, type GpsPoint } from "./geo";
 
 /**
  * Who is looking at this case and what they may do. Admins can do everything;

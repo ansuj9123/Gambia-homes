@@ -1,6 +1,7 @@
 "use client";
 
 import { updateAgentListing } from "@/app/agent-actions";
+import { ELECTRICITY, ROAD_ACCESS, WATER } from "@/lib/constants";
 import { useFormSubmit } from "./useFormSubmit";
 
 const input = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
@@ -17,6 +18,9 @@ export type EditableListing = {
   bedrooms: number | null;
   bathrooms: number | null;
   plotSqm: number | null;
+  roadAccess: string | null;
+  electricity: string | null;
+  water: string | null;
 };
 
 export function AgentListingForm({ listing, disabled }: { listing: EditableListing; disabled?: boolean }) {
@@ -62,6 +66,29 @@ export function AgentListingForm({ listing, disabled }: { listing: EditableListi
           <div>
             <label className={label} htmlFor="plotSqm">{isLand ? "Plot size (sqm)" : "Size (sqm)"}</label>
             <input id="plotSqm" name="plotSqm" type="number" min={0} defaultValue={listing.plotSqm ?? ""} className={input} />
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className={label} htmlFor="roadAccess">Road access</label>
+            <select id="roadAccess" name="roadAccess" defaultValue={listing.roadAccess ?? ""} className={input}>
+              <option value="">Not stated</option>
+              {ROAD_ACCESS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={label} htmlFor="electricity">Electricity</label>
+            <select id="electricity" name="electricity" defaultValue={listing.electricity ?? ""} className={input}>
+              <option value="">Not stated</option>
+              {ELECTRICITY.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={label} htmlFor="water">Water</label>
+            <select id="water" name="water" defaultValue={listing.water ?? ""} className={input}>
+              <option value="">Not stated</option>
+              {WATER.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
           </div>
         </div>
       </fieldset>

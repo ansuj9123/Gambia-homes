@@ -274,11 +274,13 @@ export function PublishForm({
   outcomes,
   defaults,
   trustOptions,
+  surveyCorners = 0,
 }: {
   orderId: string;
   outcomes: readonly { value: string; label: string }[];
   defaults: { outcome: string; summary: string };
   trustOptions: { level: number; label: string }[];
+  surveyCorners?: number;
 }) {
   const [state, onSubmit, pending] = useFormSubmit(publishReport);
   return (
@@ -304,6 +306,15 @@ export function PublishForm({
         <label className={label} htmlFor="summary">Summary for the buyer</label>
         <textarea id="summary" name="summary" rows={4} defaultValue={defaults.summary} placeholder="Plain-language summary: what we checked, what we found, and what the buyer should do next." className={input} />
       </div>
+      {surveyCorners >= 3 && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="showBoundary" defaultChecked className="mt-1" />
+          <span>
+            Show the surveyed boundary ({surveyCorners} corners) on the public listing&apos;s satellite map, marked &ldquo;Surveyed boundary&rdquo;.
+            <span className="block text-xs text-slate-500">Replaces any boundary the lister drew.</span>
+          </span>
+        </label>
+      )}
       <Status state={state} />
       {!state?.ok && <Button pending={pending} tone="brand">Generate PDF and send to buyer</Button>}
     </form>

@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { ALL_AREAS, TRUST_LEVELS, TYPES } from "@/lib/constants";
 import { PropertyCard } from "@/components/PropertyCard";
 import { TrustBadge } from "@/components/TrustBadge";
+import { listAreaPages } from "@/lib/area-page";
+import { titleForPath } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,10 @@ export default async function Home() {
   ]);
   const countFor = (area: string) => counts.find((c) => c.area === area)?._count ?? 0;
   const verifiedCount = await db.property.count({ where: { status: "LIVE", trustLevel: { gte: 3 } } });
+  // Most-listed area pages (specific towns, not whole regions or the whole country).
+  const popular = (await listAreaPages())
+    .filter((a) => !a.path.endsWith("/the-gambia") && !/\/(banjul|kanifing|west-coast|north-bank|lower-river|central-river|upper-river)$/.test(a.path) && !a.path.startsWith("/property-for-"))
+    .slice(0, 12);
 
   return (
     <>
@@ -89,6 +95,21 @@ export default async function Home() {
           ))}
         </div>
       </section>
+
+      {popular.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pb-12">
+          <h2 className="mb-4 text-2xl font-bold">Popular searches</h2>
+          <ul className="flex flex-wrap gap-2">
+            {popular.map((a) => (
+              <li key={a.path}>
+                <Link href={a.path} className="inline-block rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm hover:border-brand-600">
+                  {titleForPath(a.path)} <span className="text-slate-500">({a.count})</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mx-auto max-w-7xl px-4">
         <div className="grid gap-6 rounded-2xl bg-brand-50 p-8 md:grid-cols-2">

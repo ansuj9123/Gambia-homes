@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { currentAgent } from "@/lib/permissions";
+import { ELECTRICITY, ROAD_ACCESS, WATER } from "@/lib/constants";
 import type { FormState } from "./actions";
 
 const val = (fd: FormData, k: string) => {
@@ -26,6 +27,9 @@ const editSchema = z.object({
   bedrooms: int("Bedrooms must be a whole number.").max(50).optional(),
   bathrooms: int("Bathrooms must be a whole number.").max(50).optional(),
   plotSqm: int("Size must be a whole number.").max(10_000_000).optional(),
+  roadAccess: z.enum(ROAD_ACCESS.map((o) => o.value) as [string, ...string[]]).optional(),
+  electricity: z.enum(ELECTRICITY.map((o) => o.value) as [string, ...string[]]).optional(),
+  water: z.enum(WATER.map((o) => o.value) as [string, ...string[]]).optional(),
 });
 
 /**
@@ -48,6 +52,9 @@ export async function updateAgentListing(_prev: FormState, fd: FormData): Promis
     bedrooms: val(fd, "bedrooms"),
     bathrooms: val(fd, "bathrooms"),
     plotSqm: val(fd, "plotSqm"),
+    roadAccess: val(fd, "roadAccess"),
+    electricity: val(fd, "electricity"),
+    water: val(fd, "water"),
   });
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
   const d = parsed.data;
@@ -58,6 +65,9 @@ export async function updateAgentListing(_prev: FormState, fd: FormData): Promis
     (d.bedrooms ?? null) !== listing.bedrooms ||
     (d.bathrooms ?? null) !== listing.bathrooms ||
     (d.plotSqm ?? null) !== listing.plotSqm ||
+    (d.roadAccess ?? null) !== listing.roadAccess ||
+    (d.electricity ?? null) !== listing.electricity ||
+    (d.water ?? null) !== listing.water ||
     (listing.purpose === "RENT" && (d.rentPeriod ?? null) !== listing.rentPeriod);
   const needsReview = detailsChanged && listing.status === "LIVE";
 
@@ -71,6 +81,9 @@ export async function updateAgentListing(_prev: FormState, fd: FormData): Promis
       bedrooms: d.bedrooms ?? null,
       bathrooms: d.bathrooms ?? null,
       plotSqm: d.plotSqm ?? null,
+      roadAccess: d.roadAccess ?? null,
+      electricity: d.electricity ?? null,
+      water: d.water ?? null,
       ...(needsReview ? { status: "PENDING" } : {}),
     },
   });
