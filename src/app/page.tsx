@@ -5,16 +5,23 @@ import { PropertyCard } from "@/components/PropertyCard";
 import { TrustBadge } from "@/components/TrustBadge";
 import { listAreaPages } from "@/lib/area-page";
 import { titleForPath } from "@/lib/seo";
+import { expireBoosts } from "@/lib/agent-plans";
+import { collapseEstatePlots, estateCards } from "@/lib/estates";
+import { EstateTiles } from "@/components/EstateTiles";
 
 export const dynamic = "force-dynamic";
 
 const POPULAR = ["Brusubi", "Brikama", "Kololi", "Bijilo", "Sukuta", "Gunjur", "Tanji", "Fajara"];
 
 export default async function Home() {
+  await expireBoosts();
   const [featured, counts] = await Promise.all([
-    db.property.findMany({ where: { status: "LIVE", featured: true }, orderBy: { trustLevel: "desc" }, take: 6 }),
+    // Featured listings; paid ones change daily, so rotate fairly by showing the most recently featured first.
+    db.property.findMany({ where: { status: "LIVE", featured: true }, orderBy: [{ featuredUntil: "desc" }, { trustLevel: "desc" }], take: 6 }),
     db.property.groupBy({ by: ["area"], where: { status: "LIVE" }, _count: true }),
   ]);
+  const featuredEstates = await estateCards(featured);
+  const estateTiles = await EstateTiles({ take: 3 });
   const countFor = (area: string) => counts.find((c) => c.area === area)?._count ?? 0;
   const verifiedCount = await db.property.count({ where: { status: "LIVE", trustLevel: { gte: 3 } } });
   // Most-listed area pages (specific towns, not whole regions or the whole country).
@@ -57,9 +64,19 @@ export default async function Home() {
           <Link href="/search?trust=3" className="text-sm font-medium text-brand-700 hover:underline">See all verified</Link>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.map((p) => <PropertyCard key={p.id} p={p} />)}
+          {collapseEstatePlots(featured).map((p) => <PropertyCard key={p.id} p={p} estate={p.estateId ? featuredEstates[p.estateId] : undefined} />)}
         </div>
       </section>
+
+      {estateTiles && (
+        <section className="mx-auto max-w-7xl px-4 pb-12">
+          <div className="mb-5 flex items-end justify-between">
+            <h2 className="text-2xl font-bold">Estates selling plots now</h2>
+            <Link href="/estates" className="text-sm font-medium text-brand-700 hover:underline">See all estates</Link>
+          </div>
+          {estateTiles}
+        </section>
+      )}
 
       <section className="bg-white">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 lg:grid-cols-2">

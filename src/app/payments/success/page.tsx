@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { getStripe } from "@/lib/stripe";
 import { fulfilCheckoutSession } from "@/lib/payments";
+import { loadPayable } from "@/lib/payables";
 
 export const metadata: Metadata = { title: "Payment — Gambia Homes" };
 
@@ -28,10 +29,19 @@ export default async function PaymentSuccessPage({ searchParams }: { searchParam
       })
     : null;
   const order = payment?.verificationOrder;
+  const agentOrder = payment?.agentOrderId ? await loadPayable(payment.agentOrderId) : null;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16 text-center">
-      {paid && order ? (
+      {paid && agentOrder ? (
+        <>
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-2xl text-white">✓</div>
+          <h1 className="text-2xl font-bold">Payment received</h1>
+          <p className="mt-2 text-slate-600">Thank you. <strong>{agentOrder.label}</strong> for {agentOrder.title} is now switched on.</p>
+          <p className="mt-1 text-sm text-slate-500">£{(payment!.amount / 100).toFixed(2)} paid by card. Stripe has emailed your receipt.</p>
+          <Link href={agentOrder.donePath} className="mt-6 inline-block rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Back to the Agent portal</Link>
+        </>
+      ) : paid && order ? (
         <>
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-2xl text-white">✓</div>
           <h1 className="text-2xl font-bold">Payment received</h1>

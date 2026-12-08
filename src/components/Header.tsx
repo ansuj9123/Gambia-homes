@@ -1,19 +1,21 @@
 import Link from "next/link";
 import { CurrencySelect } from "./CurrencyProvider";
 import type { AccountUser } from "./AccountProvider";
+import { AccountMenu } from "./AccountMenu";
 
 const NAV = [
   { href: "/search?purpose=SALE", label: "Buy" },
   { href: "/search?purpose=RENT", label: "Rent" },
   { href: "/search?purpose=SALE&type=LAND", label: "Land" },
+  { href: "/estates", label: "Estates" },
+  { href: "/prices", label: "Prices" },
   { href: "/how-it-works", label: "Buying from abroad" },
   { href: "/saved", label: "Saved" },
 ];
 
 export function Header({ user }: { user: AccountUser | null }) {
-  const firstName = user?.name?.split(" ")[0] || "Account";
   return (
-    <header className="sticky top-0 z-[1000] border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-[1000] border-b print:hidden border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
         <Link href="/" className="flex items-center gap-2 font-bold text-ocean-900">
           <span className="flex h-8 w-8 flex-col overflow-hidden rounded-md" aria-hidden>
@@ -34,24 +36,13 @@ export function Header({ user }: { user: AccountUser | null }) {
         </nav>
         <div className="ml-auto flex items-center gap-3">
           <CurrencySelect />
-          {user?.role === "ADMIN" && (
-            <Link href="/admin" className="text-sm font-medium text-slate-700 hover:text-brand-700">Admin</Link>
-          )}
-          {user && ["FIELD_AGENT", "LAWYER", "SURVEYOR"].includes(user.role) && (
-            <Link href="/work" className="text-sm font-medium text-slate-700 hover:text-brand-700">Work</Link>
-          )}
-          {(user?.role === "AGENT" || user?.role === "ADMIN") && (
-            <Link href="/agent" className="text-sm font-medium text-slate-700 hover:text-brand-700">Agent portal</Link>
-          )}
           {user ? (
-            <Link href="/account" className="flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-brand-700">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ocean-900 text-xs font-bold text-white">
-                {firstName.charAt(0).toUpperCase()}
-              </span>
-              <span className="hidden sm:inline">{firstName}</span>
-            </Link>
+            <AccountMenu user={user} />
           ) : (
-            <Link href="/signin" className="text-sm font-medium text-slate-700 hover:text-brand-700">Sign in</Link>
+            <>
+              <Link href="/signin" className="whitespace-nowrap text-sm font-medium text-slate-700 hover:text-brand-700">Sign in</Link>
+              <Link href="/signup" className="whitespace-nowrap text-sm font-semibold text-brand-700 hover:underline">Register</Link>
+            </>
           )}
           <Link
             href="/list-property"
@@ -67,7 +58,7 @@ export function Header({ user }: { user: AccountUser | null }) {
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white">
+    <footer className="mt-16 border-t print:hidden border-slate-200 bg-white">
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-10 text-sm text-slate-600 md:grid-cols-4">
         <div>
           <p className="font-semibold text-slate-900">Gambia Homes</p>
@@ -78,6 +69,7 @@ export function Footer() {
           <ul className="mt-1 space-y-1">
             {[
               ["/land-for-sale/the-gambia", "Land for sale"],
+              ["/estates", "Estates selling plots"],
               ["/houses-for-sale/the-gambia", "Houses for sale"],
               ["/houses-for-rent/the-gambia", "Houses to rent"],
               ["/apartments-for-rent/the-gambia", "Apartments to rent"],

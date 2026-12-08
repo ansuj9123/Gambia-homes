@@ -1,4 +1,4 @@
-import { areaSqm, gpsToPolygon, parseGps } from "@/lib/geo";
+import { areaSqm, googleSatelliteUrl, gpsToPolygon, parseGps } from "@/lib/geo";
 import { Map } from "./MapLoader";
 import type { MapPoint } from "./MapView";
 
@@ -71,16 +71,22 @@ export function PlotBoundary({
             </ol>
           </details>
           <p className="text-xs text-slate-500">
-            Switch between <strong>Map</strong> and <strong>Satellite</strong> at the bottom left of the map. Satellite photos can be months or years old.{" "}
-            <a href={`https://www.google.com/maps/search/?api=1&query=${centre[0]},${centre[1]}`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">
-              Open in Google Maps
-            </a>
+            Switch between <strong>Map</strong> and <strong>Satellite</strong> at the bottom left of the map. Satellite photos can be months or years old, and
+            blurry in some areas.{" "}
+            <a href={googleSatelliteUrl(centre[0], centre[1])} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline">
+              Open in Google Maps (satellite)
+            </a>{" "}
+            for another, often sharper, photo.
           </p>
         </div>
       ) : (
         <p className="mt-1 text-xs text-slate-500">
           {trustLevel >= 3 ? "GPS point recorded on site by a field agent." : "Approximate location provided by the lister."} No plot boundary has been drawn yet.
-          Switch to <strong>Satellite</strong> at the bottom left of the map to see the area.
+          Switch to <strong>Satellite</strong> at the bottom left of the map to see the area, or{" "}
+          <a href={googleSatelliteUrl(point.lat, point.lng, 18)} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline">
+            open it in Google Maps (satellite)
+          </a>{" "}
+          for another, often sharper, photo.
         </p>
       )}
     </section>

@@ -21,6 +21,7 @@ const STATUS_NOTE: Record<string, string> = {
   REJECTED: "Not approved. Contact us on WhatsApp to find out why.",
   SOLD: "Marked as sold or let. Hidden from search.",
   WITHDRAWN: "Withdrawn. Hidden from search.",
+  RESERVED: "Reserved for a buyer. Manage reservations and sales on the estate page.",
 };
 
 export default async function AgentListingPage({ params }: { params: Promise<{ id: string }> }) {
@@ -35,7 +36,11 @@ export default async function AgentListingPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-      <Link href="/agent" className="text-sm text-slate-500 hover:underline">← Back to your listings</Link>
+      {p.estateId ? (
+        <Link href={`/agent/estates/${p.estateId}`} className="text-sm text-slate-500 hover:underline">← Back to the estate</Link>
+      ) : (
+        <Link href="/agent" className="text-sm text-slate-500 hover:underline">← Back to your listings</Link>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{p.title}</h1>

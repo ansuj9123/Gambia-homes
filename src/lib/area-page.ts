@@ -1,4 +1,7 @@
 import type { Prisma } from "@prisma/client";
+import { expireBoosts } from "./agent-plans";
+import { RANKED_ORDER } from "./search";
+import { collapseEstatePlots } from "./estates";
 import { db } from "./db";
 import { REGIONS } from "./constants";
 import { CATEGORIES, areaPath, pageTitle, placeName, placeSlug, type Category, type Place } from "./seo";
@@ -22,7 +25,8 @@ const median = (xs: number[]) => {
 
 export async function loadAreaPage(c: Category, p: Place) {
   const where: Prisma.PropertyWhereInput = { status: "LIVE", ...categoryWhere(c), ...placeWhere(p) };
-  const listings = await db.property.findMany({ where, orderBy: [{ featured: "desc" }, { trustLevel: "desc" }, { createdAt: "desc" }], take: 60 });
+  await expireBoosts();
+  const listings = collapseEstatePlots(await db.property.findMany({ where, orderBy: RANKED_ORDER, take: 200 })).slice(0, 60);
   const all = await db.property.findMany({ where, select: { priceGmd: true, plotSqm: true, trustLevel: true, rentPeriod: true } });
 
   // Rentals mix monthly and nightly prices; only compare like with like.

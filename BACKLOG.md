@@ -1,12 +1,12 @@
 # Gambia Homes — user story backlog
 
-Last updated: 22 November 2026 (verification workflow added)
+Last updated: 29 November 2026 (viewing bookings added; production build checked)
 
 **Status key:** ✅ Done · 🔲 To do · ⏳ Blocked (waiting on an account or decision outside the code)
 
 **Roles:** Diaspora buyer (lives abroad) · Local user (lives in The Gambia) · Agent (agent, developer or owner listing property) · Admin (Gambia Homes staff) · Field team (field agents, partner lawyers and surveyors)
 
-**Summary:** 95 stories · 62 done · 28 to do · 5 blocked
+**Summary:** 107 stories · 71 done · 25 to do · 11 blocked
 
 ---
 
@@ -39,8 +39,8 @@ Last updated: 22 November 2026 (verification workflow added)
 | L7 | As a buyer, I want a link preview when I share a listing on WhatsApp or Facebook, so that family can see it at a glance. | ✅ (preview cards with photo, price and trust badge) |
 | L8 | As a buyer, I want plot boundaries drawn on a satellite map, so that I can see exactly what I'm buying. | ✅ (lister, team or surveyed boundaries; satellite view; size check) |
 | L9 | As a buyer, I want nearby schools, clinics, markets, beaches and road/power/water information, so that I understand the neighbourhood. | ✅ (road/power/water from the lister; nearby places from OpenStreetMap, imported into the database with `npm run places:import`: 1,433 places on 28 Nov 2026) |
-| L10 | As a buyer, I want area price guides and price history, so that I know if the price is fair. | 🔲 |
-| L11 | As an investor, I want a rental yield and return calculator, so that I can assess an investment. | 🔲 |
+| L10 | As a buyer, I want area price guides and price history, so that I know if the price is fair. | ✅ ("Is the price fair?" on every listing, price history, /prices guide by region and area, recent reductions; based on asking prices) |
+| L11 | As an investor, I want a rental yield and return calculator, so that I can assess an investment. | ✅ (built into every house, apartment, compound and commercial listing for sale, plus /calculator; long-term or short let, costs, loan, growth, yearly return) |
 
 ## 3. Contacting agents
 
@@ -51,13 +51,13 @@ Last updated: 22 November 2026 (verification workflow added)
 | C3 | As a diaspora buyer, I want to request a live video viewing, so that I can see a property from abroad. | ✅ |
 | C4 | As a buyer, I want to report a suspicious listing, so that scams are removed. | ✅ |
 | C5 | As a buyer, I want an email receipt after I send an enquiry, so that I know it was sent. | ⏳ Built; sends once an email provider is connected |
-| C6 | As a buyer, I want to book a viewing slot that shows my time zone and Banjul time, so that viewings are easy to arrange. | 🔲 |
+| C6 | As a buyer, I want to book a viewing slot that shows my time zone and Banjul time, so that viewings are easy to arrange. | ✅ ("Book viewing" tab: video or in person, times in your zone and Banjul time, agent hours, confirm/cancel, calendar file; emails send once a provider is connected) |
 
 ## 4. Accounts and saving
 
 | ID | User story | Status |
 |---|---|---|
-| A1 | As a diaspora buyer, I want to sign up and sign in with email and password, so that I have an account. | ✅ |
+| A1 | As a diaspora buyer, I want to sign up and sign in with email and password, so that I have an account. | ✅ (**Register** and **Sign in** links in the header) |
 | A2 | As a local user, I want to sign in with a code sent to my phone, so that I don't need a password. | ✅ (codes show on screen in development) |
 | A3 | As a user, I want to save properties to my account on every device, so that I can come back to them. | ✅ |
 | A4 | As a visitor, I want properties I saved before signing in to move into my account, so that I don't lose them. | ✅ |
@@ -65,12 +65,12 @@ Last updated: 22 November 2026 (verification workflow added)
 | A6 | As a user, I want an account page with my reports, saved items, searches, messages and profile, so that everything is in one place. | ✅ |
 | A7 | As a user, I want to change my password, so that I can keep my account secure. | ✅ |
 | A8 | As a user, I want my enquiry and report forms pre-filled, so that I type less. | ✅ |
-| A9 | As a user, I want to receive phone sign-in codes by SMS or WhatsApp, so that phone sign-in works on the live site. | ⏳ Needs an SMS/WhatsApp provider |
-| A10 | As a user, I want saved-search alerts actually sent, so that I don't miss new listings. | 🔲 Needs a scheduled job and an email provider |
-| A11 | As a user, I want to reset a forgotten password by email, so that I can get back into my account. | 🔲 Needs an email provider |
-| A12 | As a user, I want to verify my email address, so that the platform knows it's really mine. | 🔲 Needs an email provider |
-| A13 | As a user, I want to sign in with Google or Apple, so that signing up is faster. | ⏳ Built; needs Google/Apple keys |
-| A14 | As a diaspora buyer, I want to share a shortlist with family, so that we can decide together. | 🔲 (partly done: a comparison can be shared by link or WhatsApp) |
+| A9 | As a user, I want to receive phone sign-in codes by SMS or WhatsApp, so that phone sign-in works on the live site. | ⏳ Built; sends once Twilio or WhatsApp Cloud API keys are added (WhatsApp or SMS choice, automatic fallback, fraud limits) |
+| A10 | As a user, I want saved-search alerts actually sent, so that I don't miss new listings. | ⏳ Built (new listings and price cuts, instant/daily/weekly, one email per person, unsubscribe link, `npm run alerts:send` or /api/cron/alerts); emails arrive once an email provider is connected and the job is scheduled |
+| A11 | As a user, I want to reset a forgotten password by email, so that I can get back into my account. | ⏳ Built ("Forgot password?" link, single-use 1-hour links, other devices signed out, "password changed" email); emails arrive once an email provider is connected |
+| A12 | As a user, I want to verify my email address, so that the platform knows it's really mine. | ⏳ Built (confirmation link on sign-up, "✓ Verified" in the account, resend button); emails arrive once an email provider is connected |
+| A13 | As a user, I want to sign in with Google or Apple, so that signing up is faster. | ⏳ Built (Google, Facebook and Apple buttons on Register and Sign in); needs their keys |
+| A14 | As a diaspora buyer, I want to share a shortlist with family, so that we can decide together. | ✅ (private link from Saved, sent by WhatsApp or copied; family vote 👍/👎 and leave notes without an account; you see them on Saved; new link or stop sharing any time. Comparisons and shortlists share by WhatsApp, Facebook, email, copy link, and on phones the share menu for Instagram, TikTok and other apps) |
 
 ## 5. Verification reports and payments
 
@@ -86,8 +86,8 @@ Last updated: 22 November 2026 (verification workflow added)
 | V8 | As a lawyer, I want to upload my registry search findings, so that the report includes the legal check. | ✅ |
 | V9 | As an admin, I want to publish the finished report (PDF) privately to the buyer, so that only they can see it. | ✅ (generated automatically from the findings) |
 | V10 | As a buyer, I want to download my report from my account and get a "report ready" email, so that I can act on it. | ✅ (email sends once a provider is connected; guests get a private link) |
-| V11 | As a buyer, I want an assisted purchase service with payment held by a lawyer or escrow, so that my money is safe until the transfer completes. | 🔲 |
-| V12 | As a local user, I want to pay with Wave or Afrimoney, so that I can pay without a card. | 🔲 |
+| V11 | As a buyer, I want an assisted purchase service with payment held by a lawyer or escrow, so that my money is safe until the transfer completes. | ✅ ("Buy with Gambia Homes" on listings: lawyer-run stages, bank details shown only after a second check and never emailed, release only after the transfer is registered and the buyer approves, private documents, full timeline. Before real money flows: signed agreements with partner lawyers/escrow; fees are agreed offline for now) |
+| V12 | As a local user, I want to pay with Wave or Afrimoney, so that I can pay without a card. | ⏳ Built ("Choose how to pay": Wave checkout confirmed directly with Wave, Afrimoney pay-and-confirm checked by admins); needs a Wave Business account (and confirmation it takes dalasi) and an Afrimoney merchant number |
 
 ## 6. Agents
 
@@ -101,10 +101,10 @@ Last updated: 22 November 2026 (verification workflow added)
 | G6 | As an agent, I want to mark a listing as sold/let, withdraw it, or relist it, so that buyers only see available property. | ✅ |
 | G7 | As an agent, I want a leads inbox with WhatsApp and email reply buttons and New/Contacted/Closed status, so that I follow up every buyer. | ✅ |
 | G8 | As an agent, I want an email and WhatsApp alert for each new lead, so that I reply quickly. | ⏳ Built; email needs a provider, WhatsApp needs Meta Business verification |
-| G9 | As an agent, I want a public profile page with my listings and reviews, so that buyers trust me. | 🔲 |
-| G10 | As an agent, I want to pay for featured listings or a subscription plan, so that my listings get more views. | 🔲 |
-| G11 | As a developer, I want an estate page with a plot map and sales tracking, so that I can sell a whole estate. | 🔲 |
-| G12 | As a landlord, I want to manage tenants, rent and repairs, so that I can run my rentals (property management). | 🔲 |
+| G9 | As an agent, I want a public profile page with my listings and reviews, so that buyers trust me. | ✅ (profile at /agents/<name>; only buyers who enquired, booked a viewing or bought can review; agent replies once; admin can hide) |
+| G10 | As an agent, I want to pay for featured listings or a subscription plan, so that my listings get more views. | ✅ (Agent portal → Promote: feature a listing for 7 or 30 days, or a prepaid Pro plan for 1 or 12 months; pay by card, Wave or Afrimoney; listing views shown. Real payments need Stripe/Wave/Afrimoney accounts) |
+| G11 | As a developer, I want an estate page with a plot map and sales tracking, so that I can sell a whole estate. | ✅ (Agent portal → Estates: add an estate, quick-add plots or import the surveyor's GeoJSON layout, satellite plot map coloured available/reserved/sold, reserve/sell/reprice plots with a private buyer log and sales stats; admin approves the estate; public `/estates/<slug>` page; plots shown as one estate card in search) |
+| G12 | As a landlord, I want to manage tenants, rent and repairs, so that I can run my rentals (property management). | ✅ (Agent portal → Rentals: tenancies with automatic rent charges, payments with receipt numbers and printable receipts, arrears and "paid until", repairs with status and cost; tenant's private link to see their statement and report repairs; WhatsApp rent-due/overdue reminders and receipts via the scheduled job. WhatsApp delivery needs a provider; online rent payment not yet) |
 
 ## 7. Admin and operations
 
@@ -140,6 +140,25 @@ Last updated: 22 November 2026 (verification workflow added)
 | P10 | As the business, I want automated tests that run on every change, so that new work doesn't break existing features. | 🔲 |
 | P11 | As a user, I want Android and iPhone apps, so that I can use the platform like any other app. | 🔲 |
 | P12 | As a user, I want the site in French and Wolof, so that more people can use it. | 🔲 |
+
+## 9. More countries (Senegal, Morocco, Zanzibar, Saudi Arabia)
+
+Plan: launch The Gambia first, build "country as data" now, then add Senegal, Morocco, Zanzibar, and Saudi Arabia only with a local partner. A country opens only once its legal and verification partners are signed.
+
+| ID | Story | Status |
+|---|---|---|
+| M1 | As the business, I want countries, regions, areas, currencies and map centres stored as data, so that adding a country doesn't need code changes. | 🔲 |
+| M2 | As a buyer, I want to choose a country and see only its listings, search and area pages (e.g. /senegal/land-for-sale/dakar), so that the site fits where I'm buying. | 🔲 |
+| M3 | As a buyer, I want prices in West African francs, dirhams, shillings and riyals with daily exchange rates, so that prices are accurate in my currency. | 🔲 |
+| M4 | As a French-speaking user, I want the whole site in French, so that I can use it comfortably. | 🔲 |
+| M5 | As an Arabic-speaking user, I want the site in Arabic with right-to-left layout, so that it reads naturally. | 🔲 |
+| M6 | As a Swahili-speaking user, I want the site in Swahili, so that it's easy to use in Tanzania. | 🔲 |
+| M7 | As an admin, I want lawyers, surveyors and field agents linked to a country, so that cases go to partners who work there. | 🔲 |
+| M8 | As a buyer in Senegal, I want to pay with Wave or Orange Money in West African francs, so that I can pay the local way. | 🔲 |
+| M9 | As a buyer, I want trust levels and report wording that match each country's land system, so that "verified" means the right thing locally. | 🔲 |
+| M10 | As a buyer, I want nearby places and price guides for every country, so that the neighbourhood and price information works everywhere. | 🔲 |
+| M11 | As the business, I want an umbrella brand and domain for all countries, so that one name works in Dakar as well as Banjul. | ⏳ Needs a brand decision |
+| M12 | As the business, I want each country checked by a local lawyer (ownership rules, platform licensing, data protection) before it opens, so that we operate legally. | ⏳ Needs local lawyers |
 
 ## Later (version 3)
 

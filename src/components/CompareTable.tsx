@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Property } from "@prisma/client";
 import { ELECTRICITY, ROAD_ACCESS, TENURES, TRUST_LEVELS, TYPES, WATER, labelFor } from "@/lib/constants";
-import { formatMoney, rentSuffix, whatsappLink } from "@/lib/format";
+import { formatMoney, rentSuffix } from "@/lib/format";
+import { ShareMenu } from "./ShareMenu";
 import { useCurrency } from "./CurrencyProvider";
 import { MAX_COMPARE, useCompare } from "./CompareProvider";
 import { PropertyImage } from "./PropertyImage";
@@ -28,7 +29,6 @@ export function CompareTable({ urlIds }: { urlIds: string[] }) {
   const { currency } = useCurrency();
   const compare = useCompare();
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [copied, setCopied] = useState(false);
 
   // The URL decides what's shown (so a shared link works); otherwise use this device's list.
   const ids = urlIds.length ? urlIds : compare.ids;
@@ -160,29 +160,9 @@ export function CompareTable({ urlIds }: { urlIds: string[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <a
-          href={whatsappLink("", `Have a look at these properties I'm comparing on Gambia Homes: ${shareUrl}`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-lg bg-[#25d366] px-4 py-2 text-sm font-semibold text-white"
-        >
-          Share on WhatsApp
-        </a>
-        <button
-          type="button"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(shareUrl);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2500);
-            } catch {}
-          }}
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium"
-        >
-          {copied ? "✓ Link copied" : "Copy link"}
-        </button>
-        <span className="text-sm text-slate-500">Send this comparison to family so you can decide together.</span>
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+        <p className="text-sm font-medium text-slate-700">Send this comparison to family so you can decide together</p>
+        <ShareMenu url={shareUrl} subject="Properties I'm comparing on Gambia Homes" message="Have a look at these properties I'm comparing on Gambia Homes:" />
       </div>
 
       {mixed && (

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { caseRef, purchaseStatus } from "@/lib/purchases";
 
 export const metadata: Metadata = { title: "Your verification work — Gambia Homes" };
 
@@ -20,6 +21,14 @@ export default async function WorkPage() {
     orderBy: [{ status: "asc" }, { dueDate: "asc" }, { createdAt: "asc" }],
   });
 
+  const purchases = ["LAWYER", "ADMIN"].includes(me.role)
+    ? await db.purchaseCase.findMany({
+        where: me.role === "ADMIN" ? { status: "ACTIVE" } : { lawyerId: me.id },
+        include: { property: { select: { title: true, area: true } } },
+        orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
+      })
+    : [];
+
   const myTask = (c: (typeof cases)[number]) =>
     [
       c.lawyerId === me.id && `Registry search${c.registrySearchedAt ? " ✓" : ""}`,
@@ -31,6 +40,22 @@ export default async function WorkPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
+      {purchases.length > 0 && (
+        <section className="mb-8">
+          <h1 className="text-2xl font-bold">Assisted purchases</h1>
+          <p className="mb-4 text-sm text-slate-500">Purchases you&apos;re handling. Open one to record the next step.</p>
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {purchases.map((pc) => (
+              <li key={pc.id}>
+                <Link href={`/purchases/${pc.id}`} className="flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-slate-50">
+                  <span><span className="font-medium">{pc.property.title}</span><span className="block text-sm text-slate-500">{pc.property.area} · {caseRef(pc.id)} · buyer {pc.name}</span></span>
+                  <span className="text-sm font-medium">{purchaseStatus(pc.status, pc.stage)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <h1 className="text-2xl font-bold">Your verification work</h1>
       <p className="mb-6 text-sm text-slate-500">Cases assigned to you. Open one to record findings and upload photos or documents.</p>
       {cases.length === 0 ? (

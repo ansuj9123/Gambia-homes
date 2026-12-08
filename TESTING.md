@@ -275,8 +275,10 @@ Close the private window.
   **Expect:** that column disappears and the web address updates.
 - [ ] **12.7** Click **Copy link**, open a **private window**, and paste the link.
   **Expect:** the same comparison appears, even though that window has nothing saved. This is how a buyer shares a shortlist with family.
-- [ ] **12.8** Click **Share on WhatsApp**.
-  **Expect:** WhatsApp opens with a message containing the comparison link (don't send it unless you want to).
+- [ ] **12.8** Click **WhatsApp**, then **Facebook**, then **Email**.
+  **Expect:** WhatsApp opens with a message and the comparison link; Facebook opens its share window; your email app opens with the link. Don't send unless you want to. (Facebook can't show a preview of a `localhost` link; it will once the site is live.)
+- [ ] **12.8a** On your **phone**, open the site through the tunnel (`npm run tunnel`, an https address) and open the same comparison.
+  **Expect:** an extra **Share to Instagram, TikTok and more** button that opens your phone's share menu with all your apps (Instagram, TikTok, Facebook, Messenger, Telegram, SMS…). Phones only offer this on secure (https) addresses, so it doesn't appear on the Wi-Fi address (`http://192.168…`). On a computer you'll see a note to copy the link and paste it into Instagram or TikTok instead.
 - [ ] **12.9** Add a **rental** (from **Rent**) to a comparison with houses for sale, then open the comparison.
   **Expect:** a yellow note that prices aren't ranked because sales and rentals are mixed, and no green on the price rows.
 - [ ] **12.10** Compare only plots of land.
@@ -402,15 +404,539 @@ The sample data includes two boundaries: a **surveyed** one on "Fenced 500 sqm p
 
 ---
 
+## Part 17 — Price guides and price history (L10)
+
+**Before you start:** stop the server and run `npx prisma db push`, then `npx tsx --env-file=.env prisma/seed.ts --price-history-only` (adds a few sample price reductions), then `npm run dev`. Prices below are in GBP; switch currency at the top to see dalasi, dollars or euros.
+
+- [ ] **17.1** Open **"Fenced 500 sqm plot near Brikama highway"** and find **Is the price fair?** under "About this property".
+  **Expect:** a green "About 17% below typical" label "for plots for sale in West Coast Region", a bar with a dot for "this listing" and a tick for "typical", then This listing / Typical (median) / Middle half of prices, all per sqm. Small print says how many listings it was compared with and that these are asking prices, not valuations.
+- [ ] **17.2** In the same section, look at **Price history**.
+  **Expect:** two rows, newest first: "Price reduced −13.1%" (25 Oct 2026) and "Listed" (2 Jul 2026), then "149 days on Gambia Homes, 1 price change…". (Day counts move on each day.)
+- [ ] **17.3** Open **"Furnished 2-bed apartment in Kololi"** (no price changes).
+  **Expect:** "Listed on … at £…. No price changes since". If there aren't 3 similar listings to compare with, it says so instead of showing a label.
+- [ ] **17.4** Click **Prices** in the top menu (or "See the price guide for all areas").
+  **Expect:** a table with The Gambia, each region in bold and its areas beneath, with columns Land per sqm / Homes for sale / Homes to rent per month. Each figure shows how many listings it's based on; with fewer than 3 it says "too few to rely on".
+- [ ] **17.5** Click a figure, for example West Coast Region's land price.
+  **Expect:** the matching area page (Land for sale in West Coast Region).
+- [ ] **17.6** Scroll to **Recent price reductions**.
+  **Expect:** four listings (Fajara, Brusubi, Brikama, Sukuta), each with the new price, the old price struck through and the % cut.
+- [ ] **17.7** Open any area page, such as **Land for sale in Brikama**.
+  **Expect:** a **Price guide** button next to "See them on a map", which opens /prices with that area's row highlighted.
+- [ ] **17.8** As the sample agent (Part 8), edit one of your listings and lower the price only. Save.
+  **Expect:** "Saved." (no review, because price changes go live at once). On the listing: "Price reduced −x%" in the history, and it tops "Recent price reductions" on /prices.
+- [ ] **17.9** On the same listing in the agent portal, click **Mark as sold**.
+  **Expect:** the listing leaves the site, but its asking price still counts in the price guide as a sold listing.
+- [ ] **17.10** Put it back: in the **Agent portal**, open the listing and relist it. Then as admin: **Admin → Pending listings**, choose **Live** and click **Save**. Open the listing.
+  **Expect:** its price history now includes "Marked as sold" and "Back on the market".
+- [ ] **17.11** If you created a test listing with a mistyped plot size (e.g. 1 sqm), open it.
+  **Expect:** a red "Very different from typical" label asking you to check the price and size, and no bar. The typo doesn't distort the price guide.
+
+## Part 18 — Investment calculator (L11)
+
+No database changes: just make sure `npm run dev` is running. Figures below are in GBP.
+
+- [ ] **18.1** Open **"Modern 4-bed house in Brusubi Phase 2"** and scroll to **Investment calculator**.
+  **Expect:** Purchase price £100,000, Buying costs 6%, Rent per month about £526 with a note "Pre-filled with the typical rent for houses in The Gambia… (2 listings)". Results: Gross yield 6.3%, Net yield 4.0%, Cash flow year 1 £4,211 (£351 a month), Return over 10 years 6.2% a year.
+- [ ] **18.2** Change **Rent per month** to 800.
+  **Expect:** the results change as you type: gross yield about 9.6%, net yield about 6.5%.
+- [ ] **18.3** Click **Short let / holiday let**.
+  **Expect:** Rate per night and Nights booked (45%) appear, management changes to 20%, and the results recalculate.
+- [ ] **18.4** Open **Borrowing, growth and selling** and set **Borrowed** to 50.
+  **Expect:** "Loan repayments" appears in the breakdown, "Your money in" drops to about half plus costs, and the cash flow may turn red (negative) at a 10% interest rate.
+- [ ] **18.5** Open **Year by year**.
+  **Expect:** one row per year with rent, costs, cash flow and value, rising each year.
+- [ ] **18.6** Switch the currency at the top to **GMD**.
+  **Expect:** every money box and result shows in dalasi (price D9,500,000) without losing your figures. Switch back to GBP.
+- [ ] **18.7** Click **Reset to starting figures**.
+  **Expect:** the original figures come back.
+- [ ] **18.8** Open **"Corner plot in Tanji with sea breeze"**.
+  **Expect:** no calculator, but a line "Building to let?… investment calculator". Click it.
+  **Expect:** /calculator with the plot price, a note about building, a building cost already filled in, and "This adds to the property's value" ticked. Results look sensible (single-digit yields, a positive return).
+- [ ] **18.9** Untick **This adds to the property's value**.
+  **Expect:** "Value after 10 years" and the 10-year return fall a lot (only the plot would grow in value).
+- [ ] **18.10** Open **Prices** in the menu.
+  **Expect:** a link to the "rental yield calculator" under the table.
+- [ ] **18.11** On a phone (or narrow window), open /calculator.
+  **Expect:** inputs first, results underneath; nothing runs off the side of the screen.
+
+## Part 19 — Booking a viewing in your time zone (C6)
+
+**Before you start:** the database already has the new tables. Just run `npm run dev`. Emails and WhatsApp messages are recorded in **Admin → Messages sent** until a provider is connected.
+
+- [ ] **19.1** Open **"Modern 4-bed house in Brusubi Phase 2"** and click the **Book viewing** tab (on the right, or below on a phone).
+  **Expect:** Video call / In person, a "Show times in" box set to your computer's time zone, a row of days (Monday to Saturday, from tomorrow for 2 weeks), and 30-minute times from 09:00 to 16:30.
+- [ ] **19.2** Change **Show times in** to **New York**.
+  **Expect:** times move to 04:00, 04:30… with "09:00 Banjul", "09:30 Banjul" under each. Choose **London** in winter: "same in Banjul".
+- [ ] **19.3** Pick a day and a time.
+  **Expect:** a summary like "Tuesday 1 December at 09:00 your time · Tue 14:00 in Banjul", and the button changes to "Book this viewing".
+- [ ] **19.4** Fill in your name, email and WhatsApp number, then book.
+  **Expect:** "✓ Viewing booked" with both times and an **Add to my calendar** button. Opening the downloaded file adds a 30-minute event at the right time in your calendar.
+- [ ] **19.5** Try booking with **Video call** and no WhatsApp number.
+  **Expect:** "Please add your WhatsApp number so the agent can video call you."
+- [ ] **19.6** Reload the listing and open **Book viewing** again.
+  **Expect:** the time you booked is no longer offered.
+- [ ] **19.7** Admin → **Messages sent**.
+  **Expect:** a WhatsApp alert to the agent (Banjul time) and a "Viewing booked" email to you (both times and a calendar link).
+- [ ] **19.8** Sign in as the sample agent (phone **3000001**, Part 8) → **Agent portal** → **Viewings**.
+  **Expect:** a red "1" on the tab; your booking with "Needs confirming", Banjul time, the buyer's own time and city, plus WhatsApp / Email / Add to calendar buttons. It also appears under **Leads** as "Viewing booked".
+- [ ] **19.9** Click **Confirm**.
+  **Expect:** it shows "Confirmed", the lead becomes "Contacted", and a "Viewing confirmed" email appears in Messages sent.
+- [ ] **19.10** In **Your viewing hours**, tick only **Sat**, set 10:00 to 12:00 and **1 hour**, then save.
+  **Expect:** "Viewing hours saved…". On a listing from this agent, only Saturdays at 10:00 and 11:00 are offered.
+- [ ] **19.11** Untick **Let buyers book viewings online** and save, then open the listing's **Book viewing** tab.
+  **Expect:** "No times are open for booking right now…" with the old request form.
+- [ ] **19.12** Back in **Viewings**, click **Cancel** on your booking.
+  **Expect:** it shows "Cancelled" and a "Viewing cancelled" email asks the buyer to book another time, linking straight to the booking tab.
+- [ ] **19.13** If you booked while signed in as a buyer, open **Account**.
+  **Expect:** a **Your viewings** section with both times and the status.
+- [ ] **19.14** Finally, put the agent's hours back: tick Mon–Sat, 09:00 to 17:00, 30 minutes, bookings on, and save.
+
+## Part 20 — Production build check (optional)
+
+This runs the site the way it will run when it's live. Do it before deploying, or whenever you want to be sure an error isn't just a development-mode glitch.
+
+**Before you start:** stop `npm run dev`. Then, in a terminal in the project folder:
+
+```powershell
+npm run build
+```
+
+```powershell
+$env:AUTH_TRUST_HOST="true"; npm run start -- -p 3001
+```
+
+Open http://localhost:3001. When you finish, press Ctrl+C in that terminal and go back to `npm run dev` (it replaces the production build automatically).
+
+- [ ] **20.1** Watch the terminal running `npm run build`.
+  **Expect:** "✓ Compiled successfully" and a list of pages, with no red errors.
+- [ ] **20.2** On http://localhost:3001, browse the home page, a listing, **Prices** and **/calculator**.
+  **Expect:** everything loads as it does in development.
+- [ ] **20.3** Sign in → **Phone / WhatsApp** → enter any number → **Send code**.
+  **Expect:** "We couldn't send a code to that number right now. Please sign in with email, or try again later." No "Application error" page. (No code appears on screen in production; that only happens in development.)
+- [ ] **20.4** Sign in with **email and password** (for example the admin account), then open the **Agent portal** or **Admin** and save something, such as a listing status.
+  **Expect:** it saves, with no error page. The one-off "Unexpected end of JSON input" error you may sometimes see right after saving in development doesn't happen here.
+- [ ] **20.5** Stop the server, start it again **without** the `$env:AUTH_TRUST_HOST="true";` part, and try to sign in.
+  **Expect:** sign-in fails, and the terminal shows "UntrustedHost". This is why the live site needs `AUTH_URL` (its web address) or `AUTH_TRUST_HOST=true` in its settings (see `.env.example`).
+
+## Part 21 — Phone sign-in codes by WhatsApp or SMS (A9)
+
+Real messages need Twilio or WhatsApp Cloud API keys in `.env` (see the README section "Phone sign-in codes"). Until then you can test everything except the message arriving.
+
+**Without keys (now):** restart `npm run dev` first.
+
+- [ ] **21.1** Sign in → **Phone / WhatsApp**.
+  **Expect:** under the number box, "Send the code by" with **WhatsApp** (selected) and **Text message (SMS)**.
+- [ ] **21.2** Choose **Text message (SMS)**, enter **3000001**, click **Send code**.
+  **Expect:** "We sent a 6-digit code to +220 ••• 001." plus the yellow "Development only: your code is …. No SMS/WhatsApp provider is set up, so nothing was sent." Enter it and you're signed in as the sample agent.
+- [ ] **21.3** Sign out, then ask for another code for the same number straight away.
+  **Expect:** "Please wait a minute before asking for another code."
+- [ ] **21.4** Production check (Part 20 steps): phone sign-in says "We couldn't send a code to that number right now. Please sign in with email, or try again later." No code on screen, no error page.
+
+**With keys (once you have a provider):** fill in the keys in `.env` and restart.
+
+- [ ] **21.5** Sign in → Phone / WhatsApp with **your own** number, choose **WhatsApp**, Send code.
+  **Expect:** the page says "…on WhatsApp to …", **no** code on screen, and a WhatsApp message "… is your Gambia Homes sign-in code…" arrives. Enter it and you're signed in.
+- [ ] **21.6** Repeat with **Text message (SMS)** (wait a minute first).
+  **Expect:** "…by text message (SMS)…" and an SMS arrives.
+- [ ] **21.7** Admin → **Messages sent**.
+  **Expect:** rows of kind SIGN_IN_CODE, status SENT, body "Sign-in code (not stored)". The code itself never appears.
+- [ ] **21.8** If WhatsApp isn't working for a number (e.g. it has no WhatsApp), the code goes by SMS instead.
+  **Expect:** "We couldn't use WhatsApp, so we used SMS instead." A FAILED WhatsApp row and a SENT SMS row in Messages sent.
+- [ ] **21.9** Optional: set `SMS_ALLOWED_COUNTRIES="220"`, restart, and request an SMS code for a UK number.
+  **Expect:** "We couldn't send a code to that number right now…" and nothing is sent. Remove the setting afterwards (or list all the countries you want).
+
+## Part 22 — Saved-search alerts (A10)
+
+**Before you start:** restart `npm run dev` (the database already has the new fields). Emails are recorded in **Admin → Messages sent** until an email provider is connected. You need a signed-in buyer account with a **verified** email (create one at /signup if needed, then follow 24.2 and 24.4). Unverified accounts don't get email alerts.
+
+- [ ] **22.1** As the buyer, search **Land** for sale in **Brikama** and click **Save search**. Open **Account → Saved searches**.
+  **Expect:** the search with Email ticked and a menu showing **Once a day** (also "As soon as possible" and "Once a week").
+- [ ] **22.2** Set it to **As soon as possible** and click **Update**.
+- [ ] **22.3** In another browser (or after signing out), sign in as the sample agent (phone **3000001**) and **List a property**: Land for sale, with **Area = Brikama** (it must match your saved search), any price. Then sign in as admin, open avatar menu → **Admin → Pending listings**, choose **Live** in that row and click **Save**.
+- [ ] **22.4** In a terminal in the project folder:
+  ```powershell
+  npm run alerts:send -- --dry-run
+  ```
+  **Expect:** "… Would send 1 emails …" and nothing changes.
+- [ ] **22.5** Now for real:
+  ```powershell
+  npm run alerts:send
+  ```
+  **Expect:** "… Sent 1 emails …". Admin → Messages sent shows a SEARCH_ALERT to the buyer, "1 new listing: …", listing the plot with its price in £ and dalasi, a link to it, "See every match" and "Stop alerts for this search".
+- [ ] **22.6** Run `npm run alerts:send` again straight away.
+  **Expect:** "Sent 0 emails". The same listing is never sent twice.
+- [ ] **22.7** As the sample agent, lower the price of a Brikama plot (Agent portal → edit → price). Run `npm run alerts:send`.
+  **Expect:** a new alert with "PRICE CUT: … was £…".
+- [ ] **22.8** Copy the "Stop alerts for this search" link from the message into the browser.
+  **Expect:** "Stop alerts for this search?" with a button. Click it: "Alerts stopped". In Account, Email is now unticked. (Changing one letter of the link gives "This link doesn't work".)
+- [ ] **22.9** Set a search to **Once a day** and run the job twice within a day.
+  **Expect:** at most one alert a day for that search; weekly searches at most once a week.
+- [ ] **22.9a** With an account whose email isn't verified, save a search, then run `npm run alerts:send`.
+  **Expect:** Account → Saved searches says "Email alerts start once you've confirmed your email", and the command reports it as "waiting for the person to confirm their email". Nothing is sent to that address.
+- [ ] **22.10** Open http://localhost:3000/api/cron/alerts.
+  **Expect:** "Set CRON_SECRET to enable scheduled alerts." (Hosting uses this address with the secret.)
+
+## Part 23 — Forgotten password (A11)
+
+You need an ordinary account with an email and password (create one at /signup, e.g. `test-buyer@example.test`). Don't use the admin account: its reset link is never shown on screen, so use `npm run admin:password` for that. Restart `npm run dev` first.
+
+- [ ] **23.1** Sign in with that account, so you have a session to watch. Then open a **private/incognito window** and go to Sign in.
+  **Expect:** a **Forgot password?** link next to "Password".
+- [ ] **23.2** Click it, enter an email that has **no** account (e.g. `nobody@example.test`), and send.
+  **Expect:** "If nobody@example.test has a Gambia Homes account, we've emailed it a link…", the same message as for a real account. No reset link appears.
+- [ ] **23.3** Go back and enter **your test account's** email.
+  **Expect:** the same message, plus a yellow note: "No email was sent, because no email provider is set up yet… open the reset link".
+- [ ] **23.4** Admin → **Messages sent**.
+  **Expect:** a PASSWORD_RESET email to that address showing "[reset link hidden]", never the real link.
+- [ ] **23.5** Click **open the reset link**.
+  **Expect:** "Choose a new password, for <your email>. You'll be signed out on any other devices."
+- [ ] **23.6** Type two different passwords and save.
+  **Expect:** "The passwords don't match."
+- [ ] **23.7** Type the same new password twice (8+ characters) and save.
+  **Expect:** you land on Sign in with "Password changed. Sign in with your new password."
+- [ ] **23.8** Go back to your **first window** (the old session) and reload any page.
+  **Expect:** you're signed out there.
+- [ ] **23.9** Sign in with the **old** password, then with the **new** one.
+  **Expect:** old: "Wrong email or password." New: signed in, and you stay signed in.
+- [ ] **23.10** Open the same reset link again.
+  **Expect:** "This link has expired" with a **Send a new link** button. Links work once, for 1 hour.
+- [ ] **23.11** Admin → Messages sent.
+  **Expect:** a "Your Gambia Homes password was changed" email to the account.
+- [ ] **23.12** Ask for a reset link 4 times in a row for the same email.
+  **Expect:** the first 3 give a link; the 4th shows the normal message but no link (max 3 an hour, so nobody can flood an inbox).
+
+## Part 24 — Email verification (A12)
+
+Emails are recorded in **Admin → Messages sent** until an email provider is connected, so the link also shows on screen locally.
+
+- [ ] **24.1** Sign out, then **Create an account** with a made-up email such as `verify-me@example.test`.
+  **Expect:** you're signed in straight away, and the account page shows "Confirm your email" with a **Send a new link** button.
+- [ ] **24.2** Click **Send a new link**.
+  **Expect:** "No email was sent, because no email provider is set up yet", with **open the confirmation link here**. (Once a provider is connected: "We've sent a new link…" and a real email.)
+- [ ] **24.3** Open that link but don't press the button. Go back to **Account**.
+  **Expect:** "Is this your email?" on the link page; the account still says "Confirm your email".
+- [ ] **24.4** Open the link again and press **Yes, confirm my email**.
+  **Expect:** "✓ Email verified". In **Account** the notice is gone and your email shows "✓ Verified".
+- [ ] **24.5** With another unverified account, get a link and change one letter near the end of the address.
+  **Expect:** "This link doesn't work".
+- [ ] **24.6** Admin → **Messages sent**.
+  **Expect:** "Confirm your email for Gambia Homes", with "[confirmation link hidden]" instead of the link.
+
+## Part 25 — Sharing a shortlist with family (A14)
+
+**Before you start:** restart `npm run dev` (the database already has the new fields). Sign in as a buyer and save at least 2 homes (♡).
+
+- [ ] **25.1** Open **Saved**.
+  **Expect:** "Deciding with family?" with a **Share with family** button.
+- [ ] **25.2** Click it.
+  **Expect:** "Shared with family" with the link and the same share buttons as Compare (WhatsApp, Facebook, Email, Copy link, and on a phone over https, **Share to Instagram, TikTok and more**). WhatsApp opens with "Can you help me choose?…" and the link.
+- [ ] **25.3** Copy the link and open it in a **private/incognito window** (that's "family").
+  **Expect:** "<your first name>'s shortlist" with your saved homes. Only your first name is shown, never your email. The **Send** buttons are greyed out.
+- [ ] **25.4** Type a name (e.g. **Mum**), tap **👍 Like it** on one home, write a note and click **Send**.
+  **Expect:** "Thanks, they'll see it." and "👍 Mum (you): <note>", with a 👍 1 count. The button now says **Update**.
+- [ ] **25.5** Change it to **👎 Not for us** and click **Update**.
+  **Expect:** it changes (no second entry).
+- [ ] **25.6** Open the same link in a **different** browser or on your phone, use another name (e.g. **Lamin**) and vote on the same home.
+  **Expect:** both people listed, with counts like 👍 1 👎 1. Only your own entry says "(you)".
+- [ ] **25.7** Back in your own window, refresh **Saved**.
+  **Expect:** "What your family think" under that home, with both votes and notes.
+- [ ] **25.8** Click **Make a new link**, then reload the old link in the private window.
+  **Expect:** "This shortlist isn't shared any more". The new link works.
+- [ ] **25.9** Click **Stop sharing**.
+  **Expect:** the **Share with family** button returns, the link stops working, and the family notes stay on your Saved page.
+
+## Part 26 — Assisted purchase (V11)
+
+**Before you start:** restart `npm run dev`. You need three accounts: a **buyer** (any normal account), a **partner lawyer** (create an account, then as admin go to **Admin → Team** and give it the role *Partner lawyer*), and your **admin**. Use a private window for the second person so you can stay signed in as two people. Emails are recorded in Admin → Messages sent.
+
+**Buyer requests help**
+- [ ] **26.1** As the buyer, open a house **for sale** (e.g. "3-bed bungalow in Bijilo").
+  **Expect:** under the contact forms, "Ready to buy? Buy with Gambia Homes" and **Start an assisted purchase**. (Not shown on rentals.)
+- [ ] **26.2** Click it.
+  **Expect:** the 4-step explanation and a form with your name and email filled in. Add a phone number and an offer (e.g. 60000 GBP), then **Request assisted purchase**.
+  **Expect:** your case page "Assisted purchase GH-P-…" with "We're assigning a partner lawyer… Don't pay anyone yet" and the 5 stages. It also appears under **Account → Your purchases**.
+
+**Admin assigns a lawyer**
+- [ ] **26.3** As admin: **Admin → Purchases**.
+  **Expect:** the case with a red "Assign a lawyer" badge. Open it, choose your lawyer under **Admin** on the right, click **Assign lawyer**.
+
+**Lawyer works the case** (sign in as the lawyer: **Work** shows "Assisted purchases")
+- [ ] **26.4** Open the case. Enter the **price agreed with the seller** and click **Record agreed price**.
+  **Expect:** stage 1 gets a ✓; the next step asks for the signed sale agreement.
+- [ ] **26.5** Click **Mark contract signed** without uploading anything.
+  **Expect:** "Upload the signed sale agreement first." Upload any PDF as **Sale agreement**, then click it again: stage 2 ✓.
+- [ ] **26.6** Fill in the client-account details (account name, bank, account number) and **Save payment details**.
+  **Expect:** a yellow box "Waiting for a second check. Hidden from the buyer."
+- [ ] **26.7** As the **buyer**, reload the case.
+  **Expect:** "Don't pay yet…", with **no** account number on the page.
+
+**Admin double-checks the bank details**
+- [ ] **26.8** As admin: Admin → Purchases shows "Check bank details". Open the case, tick "I phoned the lawyer…", click **Confirm details are correct**.
+  **Expect:** a green "✓ Checked by Gambia Homes" box. (If the admin had typed the details themselves, the site refuses: a different person must check.)
+- [ ] **26.9** As the buyer, reload.
+  **Expect:** the account details in green with "phone your lawyer… to confirm", and **How much you sent**. Enter an amount and click **I've sent the money**, then upload any PDF as **Proof of payment**.
+- [ ] **26.10** Optional safety check: as the lawyer, change one digit of the account number and save (confirm the warning).
+  **Expect:** the buyer's page goes back to "Don't pay yet", and Messages sent shows "IMPORTANT: payment details changed. Don't pay yet". Re-enter the right number; the admin checks it again.
+
+**Money held → transfer → release**
+- [ ] **26.11** As the lawyer: **Confirm money received** with the amount. Stage 3 ✓.
+- [ ] **26.12** Click **Mark transfer registered**: it asks for the deed first. Upload a PDF as **Transfer deed / lease**, then click again. Stage 4 ✓.
+- [ ] **26.13** As the lawyer, look for a release button.
+  **Expect:** "Waiting for the buyer to… approve". The lawyer can't release yet.
+- [ ] **26.14** As the buyer: "Approve releasing the money". Tick the box, click **Approve release to the seller** and confirm.
+- [ ] **26.15** As the lawyer: **Record money released to seller**.
+  **Expect:** "Purchase complete" for everyone, all 5 stages ✓, and the **Timeline** listing every step with who did it and when.
+
+**Privacy and safety**
+- [ ] **26.16** Admin → **Messages sent**: open the purchase emails.
+  **Expect:** none of them contain the account number; they say to sign in to see the details.
+- [ ] **26.17** Copy the case address and open it signed in as a **different** buyer.
+  **Expect:** "Page not found".
+
+## Part 27 — Paying with Wave or Afrimoney (V12)
+
+Real payments need a Wave Business account and an Afrimoney merchant number. You can test the Afrimoney flow and the payment page now with a pretend number.
+
+**Before you start:** stop `npm run dev`, add `AFRIMONEY_MERCHANT_NUMBER="7000001"` to `.env`, and start `npm run dev` again.
+
+- [ ] **27.1** Open any listing → **Verify**, choose **Basic report**, enter a name and email, click **Continue to payment**.
+  **Expect:** "Choose how to pay" with the price as **£199 by card, or D18,905 by mobile money**, a reference like GH-XXXXXXXX, and an **Afrimoney** box (Card shows once Stripe keys are added; Wave once Wave keys are added).
+- [ ] **27.2** In the Afrimoney box, enter a made-up transaction ID (e.g. `AM12345678`) and number `7123456`, then **I've paid with Afrimoney**.
+  **Expect:** "Thank you. We'll check the payment…". Reloading shows "You sent an Afrimoney payment (transaction AM12345678). We're checking it".
+- [ ] **27.3** Order another report and enter the **same** transaction ID.
+  **Expect:** "That transaction ID has already been submitted."
+- [ ] **27.4** As admin: **Admin → Verification orders**.
+  **Expect:** the order shows PENDING · Afrimoney · D18,905, the transaction ID and "from +2207123456", with **Confirm received** and **Not found**. Messages sent has "Check Afrimoney payment…".
+- [ ] **27.5** Click **Confirm received**.
+  **Expect:** PAID; the order moves to "Paid, checks in progress"; Messages sent has "Payment received" to the buyer. (**Not found** instead marks it FAILED and emails the buyer to check the ID; they can then submit again.)
+- [ ] **27.6** Signed in as a buyer with an unpaid order: **Account → Pay now**.
+  **Expect:** the same "Choose how to pay" page.
+
+**Wave (once you have Wave Business keys)**
+- [ ] **27.7** Add `WAVE_API_KEY` (and `WAVE_WEBHOOK_SECRET`, with the webhook address `https://<your tunnel or site>/api/wave/webhook` registered in the Wave Business Portal), restart, and open the site through `npm run tunnel` (https).
+- [ ] **27.8** On "Choose how to pay", click **Pay with Wave**.
+  **Expect:** Wave's payment page for D18,905. Pay with a small real amount only if you've set a low test price; afterwards you return to "Payment received" and the order shows Paid.
+- [ ] **27.9** On http://localhost, click **Pay with Wave**.
+  **Expect:** "Wave needs a secure (https) web address…" (that's Wave's rule).
+
+When you've finished, remove the pretend `AFRIMONEY_MERCHANT_NUMBER` from `.env` (or put in the real one).
+
+## Part 28 — Sharper satellite photos
+
+- [ ] **28.1** Open any listing and scroll to the map.
+  **Expect:** under it, **Open in Google Maps (satellite)**. It opens Google Maps in satellite view, zoomed in on that spot.
+- [ ] **28.2** Optional: get a free key at mapbox.com, add `NEXT_PUBLIC_MAPBOX_TOKEN="pk...."` to `.env`, and restart `npm run dev`.
+  **Expect:** the map's layer button (bottom left) offers **Map**, **Satellite (Mapbox)** and **Satellite (Esri)**. Compare them where the photo was blurry and keep whichever is sharper.
+
+## Part 29 — Agent profiles and reviews (G9)
+
+You need: a buyer account, a second account that has never contacted Kombo Realty, and the admin.
+
+- [ ] **29.1** Open any Kombo Realty listing. In the agent box, click the agent name (or **View profile**).
+  **Expect:** `/agents/kombo-realty-…` with the name, ID badge, "No reviews yet", the number of listings and sold/let, the listing cards and a **Chat on WhatsApp** button.
+- [ ] **29.2** Signed out, scroll to **Reviews**.
+  **Expect:** "Sign in to review Kombo Realty if you've dealt with them through Gambia Homes."
+- [ ] **29.3** Sign in with the account that has never contacted them and open the profile.
+  **Expect:** "You can review Kombo Realty after you've enquired, booked a viewing or bought through them…" and no form.
+- [ ] **29.4** As the buyer, send a message from one of their listings, then open the profile again.
+  **Expect:** a **Review Kombo Realty** form. Pick 4 stars, type "Good" and click **Post review**.
+  **Expect:** an error saying the review needs at least 20 characters.
+- [ ] **29.5** Write a proper review (20+ characters) and post it.
+  **Expect:** it appears with 4 stars, your first name and **Verified enquiry**; the header shows **4 (1 review)**. The listing page's agent box now shows the stars and "View profile and reviews". Admin → Messages sent has "New 4-star review on Gambia Homes" to the agent.
+- [ ] **29.6** Sign in as the agent (phone code to `3000001`, the code shows on screen locally) → **Agent portal → Profile and reviews**. Fill in About you, areas (e.g. `Brusubi, Bijilo, , Kololi`) and languages, then **Save profile**.
+  **Expect:** "Profile saved". **View it as buyers see it** shows the text, area tags (empty items removed) and languages.
+- [ ] **29.7** On the same tab, reply to the review and click **Post reply**.
+  **Expect:** the reply shows on the public profile as "Reply from Kombo Realty", and the reply box is gone (one reply per review).
+- [ ] **29.8** As the agent, open your own public profile.
+  **Expect:** no review form (agents can't review themselves).
+- [ ] **29.9** As admin: **Admin → Reviews**. Enter a reason and click **Hide**.
+  **Expect:** the review disappears from the public profile ("No reviews yet"); the buyer sees "Your review was hidden by our team (reason)". Click **Show again**: it is back with the same stars and reply.
+
+## Part 30 — Sign up with Google, Facebook or Apple
+
+- [ ] **30.1** Signed out, click **Register**.
+  **Expect:** above the email form, **Sign up with Google**, **Sign up with Facebook** and **Sign up with Apple** with their logos, greyed out, and a yellow "Development only… aren't switched on yet" note. **Sign in** shows the same buttons as **Continue with…**.
+- [ ] **30.2** Open http://localhost:3000/signin?error=OAuthAccountNotLinked
+  **Expect:** a red message: "That email address already has a Gambia Homes account. Sign in with your email and password or phone code instead…".
+
+**Once you have Google keys** (see README, "Sign in with Google, Facebook or Apple")
+- [ ] **30.3** Add `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` to `.env`, with `http://localhost:3000/api/auth/callback/google` as the redirect URL in Google Cloud, and restart `npm run dev`.
+  **Expect:** the Google button is now normal (not greyed out); the note lists only the others.
+- [ ] **30.4** Click **Sign up with Google** and choose a Google account that has no Gambia Homes account.
+  **Expect:** you come back signed in, with your Google name; Account shows the email as ✓ Verified.
+- [ ] **30.5** Sign out. Register with email and password using another of your Gmail addresses, don't confirm it, sign out, then **Continue with Google** with that Gmail.
+  **Expect:** you're signed into that same account (not a new one), the email shows ✓ Verified, and the old password no longer works ("Forgot password" sets a new one).
+
+**Once you have Facebook keys**
+- [ ] **30.6** Add `AUTH_FACEBOOK_ID` and `AUTH_FACEBOOK_SECRET`, redirect URL `http://localhost:3000/api/auth/callback/facebook`, restart, and click **Continue with Facebook** with a Facebook account whose email isn't on Gambia Homes.
+  **Expect:** you come back signed in. With a Facebook email that already has an account, you get the red "already has a Gambia Homes account" message instead.
+
+## Part 31 — Featured listings and the Pro plan (G10)
+
+**Before you start:** stop `npm run dev`, add `AFRIMONEY_MERCHANT_NUMBER="7000001"` to `.env` (a pretend number, so a payment method shows), and start `npm run dev` again. You'll need the agent (phone code to `3000001`) and the admin.
+
+- [ ] **31.1** As the agent: **Agent portal → Promote**.
+  **Expect:** "You're on the Free plan", Free and Pro boxes with **1 month: £20 (D1,900)** and **12 months: £200 (D19,000)**, and a table of your live listings with views, saves, leads, Featured and buttons **7 days: £8** / **30 days: £25**. A listing our team features shows "By our team" with no buttons.
+- [ ] **31.2** Click **7 days: £8** on one listing.
+  **Expect:** "Choose how to pay" says "Featured for 7 days for <listing>: £8 by card, or D760 by mobile money", with the Afrimoney steps.
+- [ ] **31.3** Enter a made-up transaction ID (e.g. `AM-TEST-1`) and number `7123456`, then **I've paid with Afrimoney**.
+  **Expect:** "You sent an Afrimoney payment… We're checking it". Promote → **Your orders** shows it as Not paid, with **Pay now**.
+- [ ] **31.4** Back on Promote, click **1 month: £20** and pay the same way with another made-up ID.
+- [ ] **31.5** As admin: **Admin → Agent plans** (red badge 2).
+  **Expect:** both payments under "Afrimoney payments to check". Click **Confirm received** on each.
+  **Expect:** "Pro agents: Kombo Realty… until <a month from today> · 2 free features left", the orders show Paid with end dates, and "Paid this month (mobile money)" is D2,660. Messages sent has "payment received" WhatsApp messages to the agent (and emails if the agent has an email address).
+- [ ] **31.6** Open **Buy**.
+  **Expect:** the featured listing is near the top with a **Featured** badge; after the featured listings come Kombo Realty's listings, before other agents'. The home page shows it under featured listings.
+- [ ] **31.7** Open one of Kombo Realty's listings and their profile.
+  **Expect:** a green **PRO** badge next to the agent name, and **Pro agent** on the profile.
+- [ ] **31.8** As the agent: Promote now says "Pro until <date> · 2 free features left" and each listing has **7 days free**. Click it on a listing.
+  **Expect:** "Featured until <a week from today>", 1 free feature left; the order list shows "Featured for 7 days (free Pro feature)".
+- [ ] **31.9** Sign out and open one of the agent's listings, then sign back in as the agent.
+  **Expect:** that listing's views went up by 1 (your own visits as the agent, and admin visits, don't count).
+- [ ] **31.10** Admin → Agent plans: for a new Afrimoney payment, click **Not found** instead.
+  **Expect:** the order stays Not paid (the agent can pay again) and Messages sent has "we couldn't find Afrimoney transaction…" to the agent.
+
+When you've finished, remove the pretend `AFRIMONEY_MERCHANT_NUMBER` from `.env`. Features and plans end by themselves on their end date; the dev data keeps them until then.
+
+## Part 32 — Estates sold plot by plot (G11)
+
+**Before you start:** your database already has the sample estate. If it doesn't (for example after `npm run db:reset` from an older copy), stop `npm run dev`, run `npx tsx prisma/seed.ts --estate-only`, and start it again. You'll need the agent (phone code to `3000001`) and the admin.
+
+**What a buyer sees**
+- [ ] **32.1** Open the home page.
+  **Expect:** an **Estate** card for *Tujereng Palm Gardens (sample)* under Featured ("From £…", "15 of 20 plots available"), and a section **Estates selling plots now** with the same estate and **See all estates**. The header has an **Estates** link, and the footer has **Estates selling plots**.
+- [ ] **32.2** Click the estate.
+  **Expect:** `/estates/tujereng-palm-gardens-sample` shows the note "Sample estate for development", "Plots from £…", "15 available · 2 reserved · 3 sold · 20 plots in total" with a coloured bar, and a satellite map with 20 numbered plots: 1–3 red (sold), 4–5 amber (reserved), the rest green.
+- [ ] **32.3** Click a green plot on the map.
+  **Expect:** a popup with the plot number, Available, price and size, and **View plot and enquire**. Following the link opens the plot's listing with a blue banner, "Plot 7 of Tujereng Palm Gardens (sample). See every plot on the estate map".
+- [ ] **32.4** Click a red plot.
+  **Expect:** the popup says Sold, with no link.
+- [ ] **32.5** Go to **Buy** and choose area **Tujereng**.
+  **Expect:** the estate shows as **one** Estate card, not 15 plot cards. The same happens on `/land-for-sale/the-gambia`.
+
+**What the developer does**
+- [ ] **32.6** Sign in as the agent. Go to **Agent portal → Estates → Add an estate**. Enter the name `My Test Estate`, region West Coast, area Sanyang, a description of at least 30 characters, latitude `13.27` and longitude `-16.76`, then click **Create estate**.
+  **Expect:** the estate dashboard opens with "Estate created. Now add its plots below." and "Waiting for review".
+- [ ] **32.7** Under **Add plots quickly**, enter how many `3`, prefix `B`, size `400` and price `500000`, then click **Add plots**.
+  **Expect:** "3 plots added. They go on sale when we approve the estate." The table shows B1, B2 and B3 as "Not yet approved", each with a **Draw** link.
+- [ ] **32.8** Under **Import the layout plan**, set the default price to `650000` and paste:
+  ```
+  {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"plot_no":"A1","price":600000},"geometry":{"type":"Polygon","coordinates":[[[-16.7602,13.2702],[-16.76,13.2702],[-16.76,13.27],[-16.7602,13.27],[-16.7602,13.2702]]]}},{"type":"Feature","properties":{"plot_no":"A2"},"geometry":{"type":"Polygon","coordinates":[[[-16.76,13.2702],[-16.7598,13.2702],[-16.7598,13.27],[-16.76,13.27],[-16.76,13.2702]]]}}]}
+  ```
+  Then click **Import plots**.
+  **Expect:** "2 plots imported with boundaries." The map shows A1 and A2 side by side in grey. A1 is D600,000 and A2 is D650,000, the default price.
+- [ ] **32.9** On A1, click **Reserve**, type the buyer `Test Buyer`, and click **Reserve**.
+  **Expect:** A1 shows "Reserved · Test Buyer · until <date 14 days away>", and **Sales activity** shows the reservation.
+- [ ] **32.10** On A1, click **Sold**, leave the fields as they are, and click **Mark sold**.
+  **Expect:** A1 shows "Sold · Test Buyer · D600,000" with **Undo sale**. The stats show Sold 1 (20%), Sold value D600,000 and Still to sell D2,150,000. A1 turns red on the map.
+- [ ] **32.11** Go to **Agent portal → Estates**.
+  **Expect:** a card for My Test Estate with "Waiting for review", the counts and a progress bar. Plots are **not** listed under Listings.
+
+**What the admin does**
+- [ ] **32.12** As admin, go to **Admin → Estates** (red badge 1).
+  **Expect:** My Test Estate shows "5 plots · 0 available · 0 reserved · 1 sold · 4 awaiting approval". Its plots are **not** under Pending listings.
+- [ ] **32.13** Choose **Documents checked** and click **Approve estate**.
+  **Expect:** the estate shows Live with "4 available" and the badge disappears. `/estates` now lists it, and its public page shows the 4 plots on sale with the "Docs checked" badge.
+- [ ] **32.14** As the agent, quick-add 1 more plot.
+  **Expect:** it goes straight on sale, because the estate is already live.
+- [ ] **32.15** As admin, click **Take estate down** on My Test Estate.
+  **Expect:** it shows Closed. Its plots disappear from search and from `/estates`.
+
+**Reservations end by themselves:** a reserved plot goes back on sale once its date passes, the next time a search, area or home page loads (at most once a minute) or when the scheduled job runs. The activity log shows "Released · Reservation ran out".
+
+## Part 33 — Rentals: tenants, rent and repairs (G12)
+
+**Before you start:** your database already has three sample tenancies for the Kombo Realty agent. If it doesn't, stop `npm run dev`, run `npx tsx prisma/seed.ts --rentals-only`, and start it again. The same command puts the samples back as they were after you've tested. Sign in as the agent (phone code to `3000001`). Tenant phone numbers are pretend, so WhatsApp messages only appear in **Admin → Messages sent**.
+
+**The landlord's overview**
+- [ ] **33.1** Go to **Agent portal → Rentals** (the tab has an amber **1**, for one new repair).
+  **Expect:**
+  - The cards show Tenancies 3, Rent due this month, Collected this month, **Owed now D30,000** and Open repairs 1.
+  - A red note says 1 tenant is behind.
+  - The table lists three tenancies:
+    - *3-bed house to rent in Fajara*: "Paid until 1 <next month>"
+    - *Flat 2, Kairaba Avenue, Kololi*: red "Owes D30,000 · N days late", with 1 open repair
+    - *Office space in Serrekunda*: "Paid until …" about 10 months away, because it was paid a year ahead
+
+**Rent and receipts**
+- [ ] **33.2** Click **Open** on the Kololi flat.
+  **Expect:**
+  - The header says "Owes D30,000". The cards show what's charged, paid and owed.
+  - The statement lists every monthly rent and the one payment, with a running balance, newest first.
+  - Under the private link there are **Copy link**, **Send on WhatsApp**, **Ask for the overdue rent** and **Make a new link**.
+- [ ] **33.3** Click **Send on WhatsApp**.
+  **Expect:** WhatsApp (or wa.me) opens with a message to the tenant containing their link. You don't need to send it.
+- [ ] **33.4** Under **Record a payment**, enter `15000`, leave the method as Cash and the receipt box ticked, then click **Record payment**.
+  **Expect:**
+  - "D15,000 recorded on <today>, receipt R-…". The status changes to "Owes D15,000".
+  - The payment appears at the top of the statement.
+  - **Admin → Messages sent** shows a WhatsApp "Receipt R-… … Still owed: D15,000. Statement: [tenant link]". The private link isn't stored.
+- [ ] **33.5** Click **Receipt** on that payment.
+  **Expect:** a receipt page with the number, tenant, amount, date, method, property and landlord. **Print or save as PDF** prints it without the site menu.
+- [ ] **33.6** Click **Delete** on the payment, and click **OK** when asked.
+  **Expect:** it's gone, and the tenant owes D30,000 again.
+
+**Repairs**
+- [ ] **33.7** On the "No water since yesterday" repair (Reported, Urgent), choose **Being fixed**, type a note to the tenant, and click **Update**.
+  **Expect:** "Saved. The tenant is told on WhatsApp." Admin → Messages sent shows "…your repair "No water since yesterday" is now being fixed. Note: …".
+- [ ] **33.8** Open **Add a repair or job yourself**, enter `Repaint the gate` with cost `3000`, and click **Add repair**.
+  **Expect:** it appears as "Added by you", and **Spent on repairs** shows D3,000.
+
+**What the tenant sees**
+- [ ] **33.9** Click **Copy link**, then open it in a private/incognito window (no sign-in).
+  **Expect:**
+  - "Rent statement from Kombo Realty (sample)" and "You owe D…".
+  - The next rent date and a **WhatsApp Kombo Realty** button.
+  - The repairs with your note, and the statement with **Receipt** links.
+- [ ] **33.10** In the incognito window, under **Report a repair**, enter `Bedroom door lock broken`, a sentence of details, and click **Report repair**.
+  **Expect:**
+  - "Thank you. Your landlord has been told…", and it shows under Your repairs as Reported.
+  - Back in the agent portal, it's on the tenancy page.
+  - Admin → Messages sent has a WhatsApp to the agent: "repair reported by Binta Ceesay…".
+- [ ] **33.11** On the tenancy page, click **Make a new link** and confirm.
+  **Expect:** the link changes. Reloading the old link in the incognito window shows "Page not found".
+
+**Adding and ending a tenancy**
+- [ ] **33.12** Agent portal → Rentals → **Add a tenancy**. Choose the listing *Family house to rent in Brusubi*.
+  **Expect:**
+  - The unit name suggests the listing title.
+  - Rent is filled in from the listing.
+  - A ticked box reads "Take the listing off the site (mark it let)".
+- [ ] **33.13** Fill in the form:
+  - tenant `Test Tenant`, phone `7000099`
+  - **Paid** Every 3 months, rent `135000`
+  - a start date about 3 months ago, deposit `20000`
+  - **Rent already paid so far** `135000`
+
+  Then click **Add tenancy**.
+  **Expect:**
+  - "Tenancy added…". The status reads "Paid until <start + 3 months>".
+  - The statement shows the first quarter and the opening payment ("Paid before this record").
+  - If the next quarter is due within a week, it shows greyed as "(upcoming)".
+  - The Brusubi listing now shows "Sold / let" under Listings.
+- [ ] **33.14** Click **End tenancy…**, keep today's date, set the deposit to **Returned in full**, and click **End tenancy**.
+  **Expect:** the header shows "ended <today>" and the deposit "(returned in full)". There's no payment form. The tenancy moves under "Show 1 ended tenancy" on the Rentals tab.
+- [ ] **33.15** Clean up: on the Brusubi listing's edit page, put it back on the site if you want it live again.
+
+**Automatic reminders** (WhatsApp, recorded in Admin → Messages sent until a WhatsApp provider is connected)
+- [ ] **33.16** Stop the server and run `npm run alerts:send -- --dry-run`.
+  **Expect:** a line "Rent: 3 active tenancies, would send 0 "due soon" and 1 overdue reminders" (numbers depend on today's date).
+- [ ] **33.17** Run `npm run alerts:send`.
+  **Expect:**
+  - Messages sent shows "RENT_OVERDUE" to the Kololi tenant and "RENT_OVERDUE_LANDLORD" to the agent (WhatsApp, plus email if the agent has one).
+  - Running it again sends nothing new: each charge is reminded once.
+  - Tenants also get a "due soon" reminder 3 days before each due date.
+
 ## What isn't testable yet
 
 | Feature | Why |
 |---|---|
-| Real card payment | Needs Stripe test keys in `.env` (see README) |
+| Real card payment | Needs Stripe test keys in `.env` (see README). Covers verification reports, featured listings and Pro plans |
 | Emails and WhatsApp messages actually arriving | Needs an email provider and the WhatsApp Business Platform. Until then, check Admin → Messages sent |
-| Phone codes by SMS | Needs an SMS/WhatsApp provider. Codes show on screen locally |
-| Google / Apple sign-in | Needs their keys |
-| Password reset, saved-search alerts sending | Not built yet (see BACKLOG.md) |
+| Phone codes actually arriving by SMS or WhatsApp | Built (Part 21); needs Twilio or WhatsApp Cloud API keys. Codes show on screen locally |
+| Google / Facebook / Apple sign-in actually working | Built (Part 30); needs their keys |
+| Password reset emails actually arriving | Built (Part 23); needs an email provider (`SMTP_URL`). Locally the link shows on screen |
+| Saved-search alert emails actually arriving | Built (Part 22); needs an email provider (`SMTP_URL`). Until then, check Admin → Messages sent |
 
 ## Reset the test data
 

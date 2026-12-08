@@ -19,6 +19,7 @@ model User {
   phone         String?   @unique // E.164, e.g. +2207000001 or +447700900123
   phoneVerified DateTime?
   passwordHash  String?
+  passwordChangedAt DateTime? // sessions started before this are signed out
   image         String?
   country       String? // where the user lives; helps diaspora vs local experience
   role          String    @default("USER") // USER | AGENT | ADMIN | FIELD_AGENT | LAWYER | SURVEYOR
@@ -29,6 +30,13 @@ model User {
   sessions        Session[]
   savedProperties SavedProperty[]
   savedSearches   SavedSearch[]
+  passwordResets  PasswordReset[]
+  shortlistToken    String?             @unique // private link for sharing saved properties with family
+  shortlistFeedback ShortlistFeedback[]
+  purchases         PurchaseCase[]      @relation("PurchasesBought")
+  purchasesHandled  PurchaseCase[]      @relation("PurchasesHandled")
+  agentReviews      AgentReview[]
+  agentOrders       AgentOrder[]
   enquiries       Enquiry[]
   verifications   VerificationOrder[]
   payments        Payment[]
@@ -80,12 +88,14 @@ model OtpCode {
   id        String    @id @default(cuid())
   phone     String
   codeHash  String
+  ip        String? // who asked, for the per-device limit
   attempts  Int       @default(0)
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
 
   @@index([phone, createdAt])
+  @@index([ip, createdAt])
 }
 
 model SavedProperty {
@@ -105,6 +115,7 @@ model SavedSearch {
   query         String // URL query string, e.g. purpose=SALE&area=Brikama&cur=GBP&max=8000
   alertEmail    Boolean   @default(true)
   alertWhatsApp Boolean   @default(false)
+  frequency     String    @default("DAILY") // INSTANT | DAILY | WEEKLY
   lastAlertedAt DateTime?
   createdAt     DateTime  @default(now())
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -123,6 +134,24 @@ model Agent {
   userId     String?    @unique // account that manages this agent profile
   user       User?      @relation(fields: [userId], references: [id])
   properties Property[]
+  // When buyers can book viewings, in Banjul time: JSON { enabled, days: [0-6, 0 = Sunday], start, end (hours), slotMinutes }
+  viewingHours String?
+  viewings     Viewing[]
+  // Public profile (/agents/<slug>)
+  slug        String?       @unique
+  bio         String?
+  areasServed String? // comma-separated area names
+  languages   String? // comma-separated, e.g. "English, Wolof, Mandinka"
+  reviews     AgentReview[]
+  // Paid plan (prepaid; see AGENT_PRODUCTS in src/lib/constants.ts). Expired plans are reset by expireBoosts().
+  plan           String       @default("FREE") // FREE | PRO
+  planRank       Int          @default(0) // 0 free, 1 Pro: used to rank listings in search
+  planUntil      DateTime?
+  planReminderAt DateTime? // renewal reminder sent for the current planUntil
+  featureCredits Int          @default(0) // free 7-day featured slots that come with Pro
+  orders         AgentOrder[]
+  estates        Estate[]
+  tenancies      Tenancy[]
 }
 
 model Property {
@@ -143,8 +172,15 @@ model Property {
   lat               Float
   lng               Float
   trustLevel        Int       @default(0) // 0 unverified .. 4 fully verified
-  status            String    @default("PENDING") // PENDING | LIVE | REJECTED | SOLD | WITHDRAWN
+  status            String    @default("PENDING") // PENDING | LIVE | REJECTED | SOLD | WITHDRAWN | RESERVED (estate plots only)
   featured          Boolean   @default(false)
+  featuredUntil     DateTime? // paid feature ends (null with featured = set by admin, no end date)
+  views             Int       @default(0) // listing page views (not counting the agent or admins)
+  // Estate plots (G11): a plot is a normal land listing that belongs to an estate.
+  estateId          String?
+  estate            Estate?   @relation(fields: [estateId], references: [id], onDelete: SetNull)
+  plotNumber        String? // as on the estate's layout plan, e.g. "A12"
+  reservedUntil     DateTime? // RESERVED plots go back on sale after this
   photos            String    @default("[]") // JSON cache of PropertyPhoto rows in order: [{ src, thumb, w, h }]
   // Plot boundary shown on the satellite map: JSON [{ lat, lng, label? }]
   boundary          String?
@@ -155,6 +191,7 @@ model Property {
   electricity       String? // GRID | NEARBY | SOLAR | NONE
   water             String? // MAINS | BOREHOLE | WELL | NONE
   sample            Boolean   @default(false) // demo data flag
+  publishedAt       DateTime? // first time the listing went live (saved-search alerts use it)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -165,8 +202,16 @@ model Property {
   scamReports   ScamReport[]
   savedBy       SavedProperty[]
   images        PropertyPhoto[]
+  priceEvents   PriceEvent[]
+  viewings      Viewing[]
+  shortlistFeedback ShortlistFeedback[]
+  purchases     PurchaseCase[]
+  agentOrders   AgentOrder[]
+  estateActivity EstateActivity[]
+  tenancies      Tenancy[]
 
   @@index([status, purpose, type])
+  @@index([estateId])
   @@index([region, area])
 }
 
@@ -184,6 +229,7 @@ model Enquiry {
   user       User?    @relation(fields: [userId], references: [id])
   propertyId String
   property   Property @relation(fields: [propertyId], references: [id])
+  viewing    Viewing?
 }
 
 model VerificationOrder {
@@ -238,19 +284,23 @@ model ScamReport {
 // One row per payment attempt (Stripe Checkout today; mobile money later).
 model Payment {
   id                  String             @id @default(cuid())
-  kind                String // VERIFICATION_REPORT (later: FEATURED_LISTING, AGENT_PLAN)
+  kind                String // VERIFICATION_REPORT | FEATURED_LISTING | AGENT_PLAN
   status              String             @default("PENDING") // PENDING | PAID | EXPIRED | FAILED | REFUNDED
   amount              Int // minor units, e.g. pence
   currency            String // ISO code, lower case, e.g. gbp
-  provider            String             @default("stripe")
+  provider            String             @default("stripe") // stripe | wave | afrimoney
   providerSessionId   String?            @unique // Stripe Checkout Session id
-  providerPaymentId   String? // Stripe PaymentIntent id
+  providerPaymentId   String? // Stripe PaymentIntent id, Wave transaction id, or the Afrimoney transaction id the payer gave
+  payerPhone          String? // mobile money: the number that paid
+  reference           String? // mobile money: the reference the payer was asked to use
   createdAt           DateTime           @default(now())
   paidAt              DateTime?
   userId              String?
   user                User?              @relation(fields: [userId], references: [id])
   verificationOrderId String?
   verificationOrder   VerificationOrder? @relation(fields: [verificationOrderId], references: [id])
+  agentOrderId        String?
+  agentOrder          AgentOrder?        @relation(fields: [agentOrderId], references: [id])
 
   @@index([providerPaymentId])
 }
@@ -319,4 +369,332 @@ model Place {
   importedAt DateTime @default(now())
 
   @@index([lat, lng])
+}
+
+// Price history: one row when a listing is created, each time its price changes, and when
+// it is sold, withdrawn or relisted. Shown on the listing so buyers can see reductions.
+model PriceEvent {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  kind       String // LISTED | PRICE_CHANGE | SOLD | WITHDRAWN | RELISTED
+  priceGmd   Int
+  rentPeriod String?
+  createdAt  DateTime @default(now())
+
+  @@index([propertyId, createdAt])
+}
+
+// A viewing slot booked by a buyer. Times are stored in UTC; Banjul time is UTC+0 all year.
+model Viewing {
+  id          String   @id @default(cuid())
+  accessToken String   @unique @default(cuid()) // for the buyer's calendar link
+  startsAt    DateTime
+  minutes     Int      @default(30)
+  kind        String // VIDEO | IN_PERSON
+  status      String   @default("BOOKED") // BOOKED | CONFIRMED | CANCELLED | DONE
+  name        String
+  email       String
+  phone       String?
+  timeZone    String // the buyer's time zone, e.g. Europe/London
+  note        String?
+  createdAt   DateTime @default(now())
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  agentId     String
+  agent       Agent    @relation(fields: [agentId], references: [id])
+  enquiryId   String?  @unique
+  enquiry     Enquiry? @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  userId      String?
+
+  @@index([agentId, startsAt])
+}
+
+// "Forgot password" links. Only a SHA-256 hash of the token is stored; links are single-use and expire after an hour.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([ip, createdAt])
+}
+
+// Votes and notes from family looking at a shared shortlist (no account needed).
+// One row per person per property: visitorId is a random id kept in that person's browser.
+model ShortlistFeedback {
+  id         String   @id @default(cuid())
+  ownerId    String
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  visitorId  String
+  name       String
+  vote       String? // UP | DOWN
+  note       String?
+  ip         String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([ownerId, propertyId, visitorId])
+  @@index([ip, updatedAt])
+}
+
+// Assisted purchase: a partner lawyer runs the purchase and holds the buyer's money in their
+// client account (or a licensed escrow) until the transfer is registered. Gambia Homes never
+// holds the money. Amounts are in dalasi.
+model PurchaseCase {
+  id         String   @id @default(cuid())
+  status     String   @default("REQUESTED") // REQUESTED | ACTIVE | COMPLETED | CANCELLED
+  stage      String   @default("OFFER") // OFFER | CONTRACT | FUNDS | TRANSFER | RELEASE | DONE
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id])
+  userId     String
+  user       User     @relation("PurchasesBought", fields: [userId], references: [id])
+  name       String
+  email      String
+  phone      String?
+  country    String?
+  offerGmd   Int? // what the buyer proposes to pay
+  message    String?
+
+  lawyerId       String?
+  lawyer         User?   @relation("PurchasesHandled", fields: [lawyerId], references: [id])
+  agreedPriceGmd Int?
+
+  // Where the buyer pays: the lawyer's client account or escrow. Shown to the buyer only once a
+  // second person has confirmed them; any change clears the confirmation.
+  payeeName                 String?
+  bankName                  String?
+  accountNumber             String?
+  swiftIban                 String?
+  paymentReference          String?
+  paymentDetailsById        String?
+  paymentDetailsAt          DateTime?
+  paymentDetailsConfirmedBy String?
+  paymentDetailsConfirmedAt DateTime?
+
+  buyerPaidAt          DateTime?
+  buyerPaidGmd         Int?
+  fundsReceivedAt      DateTime?
+  fundsReceivedGmd     Int?
+  transferRegisteredAt DateTime?
+  releaseApprovedAt    DateTime? // by the buyer
+  releasedAt           DateTime? // by the lawyer, only after the buyer approved
+  cancelledReason      String?
+
+  events    PurchaseEvent[]
+  documents PurchaseDocument[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@index([userId])
+  @@index([lawyerId])
+}
+
+// The case timeline: every step, who did it and when. Never edited.
+model PurchaseEvent {
+  id        String       @id @default(cuid())
+  caseId    String
+  case      PurchaseCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  kind      String
+  note      String?
+  byId      String?
+  createdAt DateTime     @default(now())
+
+  @@index([caseId, createdAt])
+}
+
+model PurchaseDocument {
+  id           String       @id @default(cuid())
+  caseId       String
+  case         PurchaseCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  kind         String // SALE_AGREEMENT | PROOF_OF_PAYMENT | TRANSFER_DEED | RECEIPT | OTHER
+  key          String // private storage key
+  fileName     String
+  uploadedById String
+  createdAt    DateTime     @default(now())
+
+  @@index([caseId])
+}
+
+// A buyer's review of an agent. Only buyers who dealt with the agent through Gambia Homes (an
+// enquiry, a booked viewing or an assisted purchase on one of their listings) may review, once
+// per agent; the basis is shown on the review. Admins can hide a review; the agent can reply once.
+model AgentReview {
+  id           String    @id @default(cuid())
+  agentId      String
+  agent        Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating       Int // 1 to 5
+  body         String
+  basis        String // ENQUIRY | VIEWING | PURCHASE
+  status       String    @default("PUBLISHED") // PUBLISHED | HIDDEN
+  hiddenReason String?
+  reply        String?
+  repliedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([agentId, userId])
+  @@index([agentId, status])
+}
+
+// An agent buying a featured listing or a Pro plan. Paid through Payment like verification orders.
+model AgentOrder {
+  id         String    @id @default(cuid())
+  product    String // key of AGENT_PRODUCTS, e.g. FEATURE_7, PRO_MONTH; FEATURE_7_CREDIT when a Pro credit is used
+  priceGbp   Int
+  status     String    @default("AWAITING_PAYMENT") // AWAITING_PAYMENT | PAID | CANCELLED
+  paidAt     DateTime?
+  endsAt     DateTime? // when the feature or plan this order bought (or extended) ends
+  createdAt  DateTime  @default(now())
+  agentId    String
+  agent      Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id])
+  propertyId String?
+  property   Property? @relation(fields: [propertyId], references: [id])
+  payments   Payment[]
+
+  @@index([agentId, createdAt])
+}
+
+// A development sold plot by plot (G11). Its plots are Property rows (type LAND) with estateId set.
+model Estate {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  description String
+  region      String
+  area        String
+  lat         Float // site entrance or centre
+  lng         Float
+  status      String    @default("PENDING") // PENDING | LIVE | REJECTED | CLOSED
+  trustLevel  Int       @default(0) // applied to all plots when our team approves the estate
+  tenure      String? // LEASEHOLD | CUSTOMARY | UNKNOWN
+  roadAccess  String?
+  electricity String?
+  water       String?
+  facilities  String? // comma-separated, e.g. "Perimeter fence, Security gate, Mosque"
+  paymentPlan String? // e.g. "30% deposit, balance over 12 months"
+  sample      Boolean   @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  agentId     String
+  agent       Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  plots       Property[]
+  activity    EstateActivity[]
+
+  @@index([status])
+}
+
+// Sales log for an estate: who reserved or bought which plot, price changes. Buyer details are
+// private to the developer and our team.
+model EstateActivity {
+  id         String    @id @default(cuid())
+  kind       String // ADDED | RESERVED | RELEASED | SOLD | UNSOLD | PRICE | WITHDRAWN
+  plotNumber String?
+  buyerName  String?
+  buyerPhone String?
+  priceGmd   Int?
+  note       String?
+  createdAt  DateTime  @default(now())
+  estateId   String
+  estate     Estate    @relation(fields: [estateId], references: [id], onDelete: Cascade)
+  propertyId String?
+  property   Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([estateId, createdAt])
+  @@index([propertyId, createdAt])
+}
+
+// Property management (G12): a landlord's tenancy. Rent is charged automatically each period
+// (RentCharge) and payments are recorded against the tenancy (RentPayment); the balance is
+// charges due minus payments. The tenant sees their statement and reports repairs through a
+// private link (/tenant/<token>) without an account.
+model Tenancy {
+  id            String    @id @default(cuid())
+  unitName      String // e.g. "Flat 2, 14 Kairaba Avenue, Kololi"
+  tenantName    String
+  tenantPhone   String
+  tenantEmail   String?
+  rentGmd       Int
+  period        String    @default("MONTH") // MONTH | QUARTER | HALF_YEAR | YEAR
+  startDate     DateTime // first rent is due on this date, then every period
+  leaseEnd      DateTime?
+  depositGmd    Int?
+  depositStatus String? // HELD | RETURNED | PART_RETURNED | KEPT
+  depositNote   String?
+  status        String    @default("ACTIVE") // ACTIVE | ENDED
+  endedAt       DateTime?
+  token         String    @unique // the tenant's private link
+  notes         String? // landlord only
+  sample        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  agentId       String
+  agent         Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  propertyId    String?
+  property      Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  charges       RentCharge[]
+  payments      RentPayment[]
+  repairs       Repair[]
+
+  @@index([agentId, status])
+}
+
+model RentCharge {
+  id              String    @id @default(cuid())
+  dueDate         DateTime
+  periodLabel     String // e.g. "January 2027" or "Jan–Mar 2027"
+  amountGmd       Int
+  reminderAt      DateTime? // "rent due soon" sent to the tenant
+  overdueNoticeAt DateTime? // "rent overdue" sent to the tenant and landlord
+  createdAt       DateTime  @default(now())
+  tenancyId       String
+  tenancy         Tenancy   @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
+
+  @@unique([tenancyId, dueDate])
+}
+
+model RentPayment {
+  id        String   @id @default(cuid())
+  receiptNo String   @unique
+  amountGmd Int
+  paidAt    DateTime
+  method    String // CASH | WAVE | AFRIMONEY | QMONEY | BANK | OTHER | OPENING (paid before the tenancy was added)
+  reference String?
+  note      String?
+  createdAt DateTime @default(now())
+  tenancyId String
+  tenancy   Tenancy  @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
+
+  @@index([tenancyId, paidAt])
+}
+
+model Repair {
+  id           String    @id @default(cuid())
+  title        String
+  details      String
+  priority     String    @default("NORMAL") // LOW | NORMAL | URGENT
+  status       String    @default("REPORTED") // REPORTED | IN_PROGRESS | DONE | CANCELLED
+  reportedBy   String // TENANT | LANDLORD
+  costGmd      Int?
+  contractor   String?
+  landlordNote String? // shown to the tenant
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  tenancyId    String
+  tenancy      Tenancy   @relation(fields: [tenancyId], references: [id], onDelete: Cascade)
+
+  @@index([tenancyId, status])
 }

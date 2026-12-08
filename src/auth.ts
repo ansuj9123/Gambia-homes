@@ -4,6 +4,7 @@ import type { Provider } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import Apple from "next-auth/providers/apple";
+import Facebook from "next-auth/providers/facebook";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { db } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
@@ -23,6 +24,8 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     role?: string;
+    /** When this session signed in (ms). Auth.js refreshes iat on every request, so it can't be used for this. */
+    authAt?: number;
   }
 }
 
@@ -76,28 +79,52 @@ const providers: Provider[] = [
 // Social sign-in switches on when keys are present in .env.
 export const socialProviders = {
   google: Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET),
+  facebook: Boolean(process.env.AUTH_FACEBOOK_ID && process.env.AUTH_FACEBOOK_SECRET),
   apple: Boolean(process.env.AUTH_APPLE_ID && process.env.AUTH_APPLE_SECRET),
 };
-if (socialProviders.google) providers.push(Google);
-if (socialProviders.apple) providers.push(Apple);
+export type SocialProvider = keyof typeof socialProviders;
+// Google and Apple only give out addresses they have verified, so someone who
+// registered with that email can also sign in with them (see linkAccount below).
+// Facebook doesn't promise that, so a matching email there is refused instead.
+if (socialProviders.google) providers.push(Google({ allowDangerousEmailAccountLinking: true }));
+if (socialProviders.facebook) providers.push(Facebook);
+if (socialProviders.apple) providers.push(Apple({ allowDangerousEmailAccountLinking: true }));
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db),
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
-  pages: { signIn: "/signin" },
+  pages: { signIn: "/signin", error: "/signin" },
   providers,
+  events: {
+    // Google and Apple have already checked the address, if it's the one on this account.
+    async linkAccount({ user, account, profile }) {
+      if (!user.id || !profile.email || (account.provider !== "google" && account.provider !== "apple")) return;
+      const existing = await db.user.findUnique({ where: { id: user.id }, select: { email: true, emailVerified: true, passwordHash: true } });
+      if (!existing || existing.email !== profile.email || existing.emailVerified) return;
+      // The address was never confirmed, so whoever set the password may not own it
+      // (someone could register a victim's email first and wait). The real owner has
+      // now proved it, so remove that password; they can set one with "Forgot password".
+      await db.user.update({
+        where: { id: user.id },
+        data: { emailVerified: new Date(), ...(existing.passwordHash ? { passwordHash: null, passwordChangedAt: new Date(Date.now() - 1000) } : {}) },
+      });
+    },
+  },
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
         token.role = user.role ?? "USER";
+        token.authAt = Date.now();
         return token;
       }
       // Re-check the account on each request: deleted accounts are signed out,
       // and role changes (e.g. becoming an agent or admin) apply straight away.
       if (!token.id) return null;
-      const current = await db.user.findUnique({ where: { id: token.id }, select: { role: true } });
+      const current = await db.user.findUnique({ where: { id: token.id }, select: { role: true, passwordChangedAt: true } });
       if (!current) return null;
+      // Password reset since this session signed in: sign it out everywhere.
+      if (current.passwordChangedAt && current.passwordChangedAt.getTime() > (token.authAt ?? 0)) return null;
       token.role = current.role;
       return token;
     },

@@ -60,6 +60,9 @@ export function buildWhere(s: ParsedSearch): Prisma.PropertyWhereInput {
   return where;
 }
 
+/** "Recommended": featured listings first, then Pro agents' listings, then by trust level and age. */
+export const RANKED_ORDER: Prisma.PropertyOrderByWithRelationInput[] = [{ featured: "desc" }, { agent: { planRank: "desc" } }, { trustLevel: "desc" }, { createdAt: "desc" }];
+
 export function buildOrder(sort: string): Prisma.PropertyOrderByWithRelationInput[] {
   switch (sort) {
     case "price_asc":
@@ -71,7 +74,7 @@ export function buildOrder(sort: string): Prisma.PropertyOrderByWithRelationInpu
     case "trust":
       return [{ trustLevel: "desc" }, { createdAt: "desc" }];
     default:
-      return [{ featured: "desc" }, { trustLevel: "desc" }, { createdAt: "desc" }];
+      return RANKED_ORDER;
   }
 }
 

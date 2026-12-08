@@ -13,6 +13,7 @@
     "test:webhook": "tsx --env-file=.env scripts/test-stripe-webhook.ts",
     "admin:password": "tsx --env-file=.env scripts/set-admin-password.ts",
     "places:import": "tsx --env-file=.env scripts/import-places.ts",
+    "alerts:send": "tsx --env-file=.env scripts/send-alerts.ts",
     "dev:lan": "next dev -H 0.0.0.0",
     "tunnel": "cloudflared tunnel --url http://localhost:3000",
     "postinstall": "prisma generate"

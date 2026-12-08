@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { currentAgent } from "@/lib/permissions";
 import { ELECTRICITY, ROAD_ACCESS, WATER } from "@/lib/constants";
+import { recordPriceEvent } from "@/lib/prices";
 import type { FormState } from "./actions";
 
 const val = (fd: FormData, k: string) => {
@@ -70,6 +71,8 @@ export async function updateAgentListing(_prev: FormState, fd: FormData): Promis
     (d.water ?? null) !== listing.water ||
     (listing.purpose === "RENT" && (d.rentPeriod ?? null) !== listing.rentPeriod);
   const needsReview = detailsChanged && listing.status === "LIVE";
+  const newPeriod = listing.purpose === "RENT" ? (d.rentPeriod ?? listing.rentPeriod) : null;
+  const priceChanged = d.priceGmd !== listing.priceGmd || newPeriod !== listing.rentPeriod;
 
   await db.property.update({
     where: { id: listing.id },
@@ -77,7 +80,7 @@ export async function updateAgentListing(_prev: FormState, fd: FormData): Promis
       title: d.title,
       description: d.description,
       priceGmd: d.priceGmd,
-      rentPeriod: listing.purpose === "RENT" ? (d.rentPeriod ?? listing.rentPeriod) : null,
+      rentPeriod: newPeriod,
       bedrooms: d.bedrooms ?? null,
       bathrooms: d.bathrooms ?? null,
       plotSqm: d.plotSqm ?? null,
@@ -87,6 +90,7 @@ export async function updateAgentListing(_prev: FormState, fd: FormData): Promis
       ...(needsReview ? { status: "PENDING" } : {}),
     },
   });
+  if (priceChanged) await recordPriceEvent(listing.id, "PRICE_CHANGE", d.priceGmd, newPeriod);
   revalidatePath("/agent", "layout");
   revalidatePath(`/property/${listing.slug}`);
   revalidatePath("/admin");
@@ -107,6 +111,7 @@ export async function setListingAvailability(fd: FormData) {
   if (action === "RELIST" && ["SOLD", "WITHDRAWN"].includes(listing.status)) status = "PENDING";
   if (!status) return;
   await db.property.update({ where: { id: listing.id }, data: { status } });
+  await recordPriceEvent(listing.id, action === "RELIST" ? "RELISTED" : (action as "SOLD" | "WITHDRAWN"), listing.priceGmd, listing.rentPeriod);
   revalidatePath("/agent", "layout");
   revalidatePath("/admin");
   revalidatePath("/search");

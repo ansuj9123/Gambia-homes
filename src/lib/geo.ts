@@ -91,3 +91,7 @@ export const gpsToPolygon = (points: GpsPoint[]): LatLng[] => points.map((p) => 
 
 /** Polygon area in square metres (for comparing a drawn boundary with the listed plot size). */
 export const areaSqm = (polygon: LatLng[]) => Math.round(areaKm2(polygon) * 1_000_000);
+
+/** Google Maps in satellite view at a spot: often sharper or newer photos than the free map sources. */
+export const googleSatelliteUrl = (lat: number, lng: number, zoom = 19) =>
+  `https://www.google.com/maps/@?api=1&map_action=map&center=${lat.toFixed(6)},${lng.toFixed(6)}&zoom=${zoom}&basemap=satellite`;

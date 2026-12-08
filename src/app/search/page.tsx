@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { buildOrder, buildWhere, filterByArea, parseSearch, type SearchParams } from "@/lib/search";
+import { expireBoosts } from "@/lib/agent-plans";
+import { collapseEstatePlots, estateCards } from "@/lib/estates";
 import { PURPOSES, labelFor } from "@/lib/constants";
 import { describeSearch } from "@/lib/describe-search";
 import { areaKm2 } from "@/lib/geo";
@@ -16,7 +18,10 @@ export const metadata: Metadata = { title: "Search property — Gambia Homes", r
 export default async function SearchPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const s = parseSearch(sp);
-  const results = filterByArea(await db.property.findMany({ where: buildWhere(s), orderBy: buildOrder(s.sort), take: 500 }), s).slice(0, 200);
+  await expireBoosts();
+  // One card per estate rather than every plot.
+  const results = collapseEstatePlots(filterByArea(await db.property.findMany({ where: buildWhere(s), orderBy: buildOrder(s.sort), take: 500 }), s)).slice(0, 200);
+  const estates = await estateCards(results);
 
   const heading = describeSearch(s);
   const params = (omit: string[] = []) => {
@@ -95,7 +100,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             </div>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {results.map((p) => <PropertyCard key={p.id} p={p} />)}
+              {results.map((p) => <PropertyCard key={p.id} p={p} estate={p.estateId ? estates[p.estateId] : undefined} />)}
             </div>
           )}
         </section>

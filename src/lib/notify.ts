@@ -2,6 +2,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { db } from "./db";
 import { siteUrl } from "./stripe";
 import { whatsappLink } from "./format";
+import { BANJUL_TZ, bothTimes, formatSlot, zoneCity } from "./viewings";
 
 type Message = {
   channel: "EMAIL" | "WHATSAPP";
@@ -10,6 +11,8 @@ type Message = {
   subject?: string;
   body: string;
   relatedId?: string;
+  /** What to keep in the Notification table instead of the body, e.g. with a secret link removed. */
+  storedBody?: string;
 };
 
 let transporter: Transporter | null | undefined;
@@ -48,7 +51,8 @@ export async function send(msg: Message) {
   }
   if (status === "LOGGED") console.log(`[notify] (not sent: no ${msg.channel.toLowerCase()} provider) ${msg.kind} to ${msg.to}`);
   try {
-    await db.notification.create({ data: { ...msg, status, error } });
+    const { storedBody, ...rest } = msg;
+    await db.notification.create({ data: { ...rest, body: storedBody ?? msg.body, status, error } });
   } catch (e) {
     console.error("[notify] could not record notification", e);
   }
@@ -159,6 +163,116 @@ export async function notifyReportReady(orderId: string, origin = siteUrl()) {
       ``,
       `If you have an account, it's also under Account → Verification reports.`,
       `Talk to your own lawyer before paying, and pay only through a lawyer's client account or escrow.`,
+      ``,
+      `— Gambia Homes`,
+    ].join("\n"),
+  });
+}
+
+const VIEWING_HOW: Record<string, string> = { VIDEO: "live video viewing (WhatsApp video call)", IN_PERSON: "in-person viewing" };
+
+async function loadViewing(id: string) {
+  return db.viewing.findUnique({
+    where: { id },
+    include: { property: true, agent: { include: { user: { select: { email: true } } } } },
+  });
+}
+
+/** Tells the agent about a booked viewing (in Banjul time) and sends the buyer a confirmation with both times and a calendar link. */
+export async function notifyViewingBooked(viewingId: string, origin = siteUrl()) {
+  const v = await loadViewing(viewingId);
+  if (!v) return;
+  const { property: p, agent } = v;
+  const how = VIEWING_HOW[v.kind] ?? "viewing";
+  const banjul = bothTimes(v.startsAt, BANJUL_TZ);
+  const buyerTime = bothTimes(v.startsAt, v.timeZone);
+  const calendar = `${origin}/api/viewings/${v.id}/ics?token=${v.accessToken}`;
+  const viewingsUrl = `${origin}/agent?tab=viewings`;
+  const contact = [v.email, v.phone].filter(Boolean).join(" · ");
+  const agentEmail = agent.email ?? agent.user?.email;
+  const jobs: Promise<void>[] = [];
+
+  if (agentEmail) {
+    jobs.push(
+      send({
+        channel: "EMAIL",
+        kind: "VIEWING_BOOKED",
+        to: agentEmail,
+        relatedId: v.id,
+        subject: `Viewing booked: ${p.title}, ${banjul}`,
+        body: [
+          `Hello ${agent.name},`,
+          ``,
+          `${v.name} has booked a ${how} of "${p.title}" for ${banjul}.`,
+          v.timeZone !== BANJUL_TZ ? `That's ${formatSlot(v.startsAt, v.timeZone)} for them (${zoneCity(v.timeZone)} time).` : ``,
+          `Contact: ${contact}`,
+          v.note ? `\nTheir note: ${v.note}` : ``,
+          ``,
+          `Please confirm it with them, or cancel it if you can't make that time: ${viewingsUrl}`,
+          v.phone ? `WhatsApp them: ${whatsappLink(v.phone, `Hello ${v.name}, this is ${agent.name} confirming your viewing of "${p.title}" on ${buyerTime}.`)}` : ``,
+          `Add to your calendar: ${calendar}`,
+          ``,
+          `— Gambia Homes`,
+        ]
+          .filter((l, i, a) => l !== `` || a[i - 1] !== ``)
+          .join("\n"),
+      }),
+    );
+  }
+  jobs.push(
+    send({
+      channel: "WHATSAPP",
+      kind: "VIEWING_BOOKED",
+      to: agent.phone,
+      relatedId: v.id,
+      body: `Gambia Homes: ${v.name} booked a ${how} of "${p.title}" for ${banjul}. Confirm or cancel: ${viewingsUrl}`,
+    }),
+  );
+  jobs.push(
+    send({
+      channel: "EMAIL",
+      kind: "VIEWING_RECEIPT",
+      to: v.email,
+      relatedId: v.id,
+      subject: `Viewing booked: ${p.title}`,
+      body: [
+        `Hello ${v.name},`,
+        ``,
+        `Your ${how} of "${p.title}" (${p.area}) is booked for:`,
+        buyerTime,
+        ``,
+        `${agent.agency ?? agent.name} will confirm${v.kind === "VIDEO" ? " and video call you on WhatsApp" : " and send directions"}${v.phone ? ` (${v.phone})` : ""}. If plans change, reply to them directly.`,
+        `Add it to your calendar: ${calendar}`,
+        `Listing: ${origin}/property/${p.slug}`,
+        ``,
+        `Stay safe: never pay a deposit before a viewing and verification.`,
+        ``,
+        `— Gambia Homes`,
+      ].join("\n"),
+    }),
+  );
+  await Promise.all(jobs);
+}
+
+/** Tells the buyer when the agent confirms or cancels their viewing. */
+export async function notifyViewingStatus(viewingId: string, origin = siteUrl()) {
+  const v = await loadViewing(viewingId);
+  if (!v || !["CONFIRMED", "CANCELLED"].includes(v.status)) return;
+  const who = v.agent.agency ?? v.agent.name;
+  const when = bothTimes(v.startsAt, v.timeZone);
+  await send({
+    channel: "EMAIL",
+    kind: v.status === "CONFIRMED" ? "VIEWING_CONFIRMED" : "VIEWING_CANCELLED",
+    to: v.email,
+    relatedId: v.id,
+    subject: `${v.status === "CONFIRMED" ? "Viewing confirmed" : "Viewing cancelled"}: ${v.property.title}`,
+    body: [
+      `Hello ${v.name},`,
+      ``,
+      v.status === "CONFIRMED"
+        ? `${who} has confirmed your viewing of "${v.property.title}" on ${when}.`
+        : `${who} can't do your viewing of "${v.property.title}" on ${when}, so it has been cancelled. Please book another time:`,
+      v.status === "CONFIRMED" ? `Add it to your calendar: ${origin}/api/viewings/${v.id}/ics?token=${v.accessToken}` : `${origin}/property/${v.property.slug}?tab=video`,
       ``,
       `— Gambia Homes`,
     ].join("\n"),

@@ -11,8 +11,8 @@ import { AREA_COORDS, ELECTRICITY, REGIONS, ROAD_ACCESS, TENURES, TYPES, VERIFIC
 import { slugify } from "@/lib/format";
 import { normalizePhone } from "@/lib/phone";
 import { addPhotos } from "@/lib/photos";
-import { paymentsEnabled } from "@/lib/stripe";
-import { createVerificationCheckout } from "@/lib/payments";
+import { anyPaymentMethod } from "@/lib/mobile-money";
+import { recordPriceEvent } from "@/lib/prices";
 
 export type FormState = { ok: boolean; message: string; redirectUrl?: string } | null;
 
@@ -73,17 +73,14 @@ export async function orderVerification(_prev: FormState, fd: FormData): Promise
   const userId = (await auth())?.user?.id;
   const order = await db.verificationOrder.create({ data: { ...parsed.data, priceGbp: product.priceGbp, userId } });
 
-  if (!paymentsEnabled()) {
+  if (!anyPaymentMethod()) {
     return {
       ok: true,
       message: `${product.label} requested (£${product.priceGbp}). We'll email you a secure payment link and start checks once paid.`,
     };
   }
-  const checkout = await createVerificationCheckout(order.id, await requestOrigin());
-  if (!checkout.ok) {
-    return { ok: false, message: `${checkout.error} Your request is saved; you can pay later from your account.` };
-  }
-  return { ok: true, message: "Taking you to secure payment…", redirectUrl: checkout.url };
+  // Card, Wave or Afrimoney: the buyer chooses on the next page.
+  return { ok: true, message: "Taking you to payment…", redirectUrl: `/pay/${order.id}?t=${order.accessToken}` };
 }
 
 const scamSchema = z.object({
@@ -178,6 +175,7 @@ export async function createListing(_prev: FormState, fd: FormData): Promise<For
       agentId: agent.id,
     },
   });
+  await recordPriceEvent(property.id, "LISTED", property.priceGmd, property.rentPeriod);
   const photos = fd.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
   let photoNote = "";
   if (photos.length) {
@@ -212,10 +210,17 @@ const adminSchema = z.object({
 export async function updateListing(fd: FormData) {
   await requireAdmin();
   const d = adminSchema.parse(fields(fd, ["id", "status", "trustLevel", "featured"]));
-  await db.property.update({
+  const before = await db.property.findUnique({ where: { id: d.id }, select: { status: true, publishedAt: true, featured: true } });
+  const p = await db.property.update({
     where: { id: d.id },
-    data: { status: d.status, trustLevel: d.trustLevel, featured: d.featured === "on" },
+    // publishedAt marks the first time it went live: saved-search alerts announce it once.
+    data: { status: d.status, trustLevel: d.trustLevel, featured: d.featured === "on", ...(d.featured === "on" && !before?.featured ? { featuredUntil: null } : {}), ...(d.status === "LIVE" && !before?.publishedAt ? { publishedAt: new Date() } : {}) },
   });
+  // Price history: sold / withdrawn, or back on the market after being closed.
+  if (before && before.status !== d.status) {
+    const kind = d.status === "SOLD" || d.status === "WITHDRAWN" ? d.status : d.status === "LIVE" && ["SOLD", "WITHDRAWN"].includes(before.status) ? "RELISTED" : null;
+    if (kind) await recordPriceEvent(p.id, kind, p.priceGmd, p.rentPeriod);
+  }
   revalidatePath("/admin");
   revalidatePath("/search");
   revalidatePath("/");

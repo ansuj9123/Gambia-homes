@@ -3,16 +3,18 @@
 import { AuthError } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
-import { auth, safeRedirect, signIn, signOut, socialProviders } from "@/auth";
+import { auth, safeRedirect, signIn, signOut, socialProviders, type SocialProvider } from "@/auth";
 import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { maskPhone, normalizePhone } from "@/lib/phone";
 import { requestOtp } from "@/lib/otp";
-import { createVerificationCheckout } from "@/lib/payments";
-import { isLocalRequest, requestOrigin } from "@/lib/request-origin";
+import { clientIp, isLocalRequest, requestOrigin } from "@/lib/request-origin";
+import { completePasswordReset, requestPasswordReset } from "@/lib/password-reset";
+import { sendEmailVerification } from "@/lib/email-verification";
 
-export type AuthState = { ok: boolean; message: string; devCode?: string; phone?: string } | null;
+export type AuthState = { ok: boolean; message: string; devCode?: string; phone?: string; channel?: string } | null;
 
 const fail = (message: string): AuthState => ({ ok: false, message });
 const val = (fd: FormData, k: string) => {
@@ -47,7 +49,9 @@ export async function signUpWithPassword(_prev: AuthState, fd: FormData): Promis
   if (await db.user.findUnique({ where: { email } })) {
     return fail("An account with this email already exists. Sign in instead.");
   }
-  await db.user.create({ data: { name, email, country, passwordHash: await hashPassword(password) } });
+  const user = await db.user.create({ data: { name, email, country, passwordHash: await hashPassword(password) } });
+  const origin = await requestOrigin();
+  after(() => sendEmailVerification(user.id, origin));
 
   // Throws a redirect on success, which Next.js handles.
   await signIn("password", { email, password, redirectTo: safeRedirect(val(fd, "callbackUrl")) });
@@ -73,11 +77,14 @@ export async function signInWithPassword(_prev: AuthState, fd: FormData): Promis
 export async function requestPhoneCode(_prev: AuthState, fd: FormData): Promise<AuthState> {
   const phone = normalizePhone(val(fd, "phone"));
   if (!phone) return fail("Please enter your number with country code, e.g. +220 700 0000 or +44 7700 900123.");
-  const result = await requestOtp(phone);
+  const preferred = val(fd, "channel") === "SMS" ? "SMS" : "WHATSAPP";
+  const result = await requestOtp(phone, preferred, await clientIp());
   if (!result.ok) return { ok: false, message: result.error, phone };
   // Never show the development code to someone reaching the site through a public link.
   const devCode = (await isLocalRequest()) ? result.devCode : undefined;
-  return { ok: true, message: `We sent a 6-digit code to ${maskPhone(phone)}.`, phone, devCode };
+  const how = result.channel === "SMS" ? " by text message (SMS)" : result.channel === "WHATSAPP" ? " on WhatsApp" : "";
+  const fellBack = result.channel && result.channel !== preferred ? ` We couldn't use ${preferred === "SMS" ? "SMS" : "WhatsApp"}, so we used ${result.channel === "SMS" ? "SMS" : "WhatsApp"} instead.` : "";
+  return { ok: true, message: `We sent a 6-digit code${how} to ${maskPhone(phone)}.${fellBack}`, phone, devCode, channel: result.channel };
 }
 
 export async function signInWithPhone(_prev: AuthState, fd: FormData): Promise<AuthState> {
@@ -101,7 +108,7 @@ export async function signInWithPhone(_prev: AuthState, fd: FormData): Promise<A
 
 export async function signInWithProvider(fd: FormData) {
   const provider = val(fd, "provider");
-  if (!(provider === "google" && socialProviders.google) && !(provider === "apple" && socialProviders.apple)) return;
+  if (!(provider in socialProviders) || !socialProviders[provider as SocialProvider]) return;
   await signIn(provider, { redirectTo: safeRedirect(val(fd, "callbackUrl")) });
 }
 
@@ -208,9 +215,16 @@ export async function saveSearch(query: string, name: string): Promise<{ ok: boo
 export async function updateSavedSearch(fd: FormData) {
   const userId = await requireUserId();
   if (!userId) return;
-  await db.savedSearch.updateMany({
-    where: { id: val(fd, "id"), userId },
-    data: { alertEmail: fd.get("alertEmail") === "on", alertWhatsApp: fd.get("alertWhatsApp") === "on" },
+  const existing = await db.savedSearch.findFirst({ where: { id: val(fd, "id"), userId } });
+  if (!existing) return;
+  const alertEmail = fd.get("alertEmail") === "on";
+  const alertWhatsApp = fd.get("alertWhatsApp") === "on";
+  const frequency = ["INSTANT", "DAILY", "WEEKLY"].includes(val(fd, "frequency")) ? val(fd, "frequency") : existing.frequency;
+  const turnedOn = !existing.alertEmail && !existing.alertWhatsApp && (alertEmail || alertWhatsApp);
+  await db.savedSearch.update({
+    where: { id: existing.id },
+    // Alerts switched back on start from now, not with everything listed while they were off.
+    data: { alertEmail, alertWhatsApp, frequency, ...(turnedOn ? { lastAlertedAt: new Date() } : {}) },
   });
   revalidatePath("/account");
 }
@@ -232,6 +246,39 @@ export async function payVerificationOrder(fd: FormData) {
     select: { id: true },
   });
   if (!order) redirect("/account");
-  const checkout = await createVerificationCheckout(order.id, await requestOrigin());
-  redirect(checkout.ok ? checkout.url : "/account?payment=error");
+  redirect(`/pay/${order.id}`);
+}
+
+// ---------- Forgotten password ----------
+
+export type ResetState = (NonNullable<AuthState> & { devLink?: string }) | null;
+
+export async function requestReset(_prev: ResetState, fd: FormData): Promise<ResetState> {
+  const email = val(fd, "email");
+  if (!z.string().email().safeParse(email).success) return fail("Please enter the email you signed up with.");
+  const result = await requestPasswordReset(email, await requestOrigin(), await clientIp());
+  if (!result.ok) return fail(result.error);
+  // Same message whether or not the account exists. The development link only shows on this computer or the local network.
+  const devLink = result.devLink && (await isLocalRequest()) ? result.devLink : undefined;
+  return { ok: true, message: `If ${email.toLowerCase()} has a Gambia Homes account, we've emailed it a link to choose a new password. Check your inbox (and spam folder). The link works for 1 hour.`, devLink };
+}
+
+export async function resetPassword(_prev: AuthState, fd: FormData): Promise<AuthState> {
+  const token = val(fd, "token");
+  const password = (fd.get("password") as string) ?? "";
+  if (password !== ((fd.get("confirmPassword") as string) ?? "")) return fail("The passwords don't match.");
+  const result = await completePasswordReset(token, password);
+  if (!result.ok) return fail(result.error);
+  redirect(`/signin?reset=1`);
+}
+
+// ---------- Email verification ----------
+
+export async function resendEmailVerification(): Promise<ResetState> {
+  const userId = await requireUserId();
+  if (!userId) return fail("Please sign in again.");
+  const result = await sendEmailVerification(userId, await requestOrigin());
+  if (!result.ok) return fail(result.error);
+  const devLink = result.devLink && (await isLocalRequest()) ? result.devLink : undefined;
+  return { ok: true, message: devLink ? "No email was sent, because no email provider is set up yet." : "We've sent a new link. Check your inbox and spam folder.", devLink };
 }

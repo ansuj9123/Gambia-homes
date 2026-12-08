@@ -19,6 +19,19 @@ export type MapPoint = {
   trustLevel: number;
 };
 
+/** An estate plot drawn on the estate map, coloured by status. */
+export type MapPlot = {
+  id: string;
+  label: string; // plot number
+  status: string; // LIVE | RESERVED | SOLD | PENDING
+  statusLabel: string;
+  color: string;
+  polygon: LatLng[];
+  priceGmd: number;
+  sqm: number | null;
+  href?: string; // listing page, for plots on sale
+};
+
 export type MapViewProps = {
   points: MapPoint[];
   height?: number;
@@ -36,25 +49,40 @@ export type MapViewProps = {
   defaultLayer?: "map" | "satellite";
   /** Wording for the drawing buttons (defaults suit search areas). */
   drawLabels?: { draw: string; redraw: string; clear: string };
+  /** Estate plots to outline, coloured by status, with plot numbers. */
+  plots?: MapPlot[];
 };
 
 // Satellite imagery: Mapbox when a token is configured, otherwise Esri World Imagery
 // (check Esri's terms for commercial use before launch, or add a Mapbox token).
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
-const SATELLITE = MAPBOX_TOKEN
+// Satellite photo sources. Photo sharpness varies by place and provider, so when a Mapbox key is
+// set both are offered and people pick whichever is clearer where they're looking. maxNativeZoom
+// is the closest real photo level; beyond it the map enlarges that photo (it looks soft, but the
+// map keeps working instead of showing "no data" squares).
+const ESRI = {
+  name: "Satellite (Esri)",
+  url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics and the GIS User Community",
+  maxNativeZoom: 18,
+};
+const MAPBOX = MAPBOX_TOKEN
   ? {
+      name: "Satellite (Mapbox)",
       url: `https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/{z}/{x}/{y}@2x?access_token=${MAPBOX_TOKEN}`,
       attribution: '&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; Maxar',
+      maxNativeZoom: 19,
     }
-  : {
-      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics and the GIS User Community",
-    };
+  : null;
+const SATELLITES = MAPBOX ? [MAPBOX, ESRI] : [{ ...ESRI, name: "Satellite" }];
 
-function FitBounds({ points, polygon, boundary }: { points: MapPoint[]; polygon?: LatLng[] | null; boundary?: LatLng[] | null }) {
+function FitBounds({ points, polygon, boundary, plots }: { points: MapPoint[]; polygon?: LatLng[] | null; boundary?: LatLng[] | null; plots?: MapPlot[] }) {
   const map = useMap();
-  const key = JSON.stringify([boundary, polygon, points.map((p) => [p.lat, p.lng])]);
+  const key = JSON.stringify([boundary, polygon, points.map((p) => [p.lat, p.lng]), plots?.length]);
   useEffect(() => {
+    // An estate: fit all its plots.
+    const corners = plots?.flatMap((p) => p.polygon) ?? [];
+    if (corners.length >= 3) return void map.fitBounds(corners as LatLngBoundsExpression, { padding: [30, 30], maxZoom: 19 });
     // A plot boundary wins (zoom right in), then a drawn search area, then the listings.
     if (boundary && boundary.length >= 3) return void map.fitBounds(boundary as LatLngBoundsExpression, { padding: [40, 40], maxZoom: 19 });
     const target: [number, number][] = polygon?.length ? polygon : points.map((p) => [p.lat, p.lng]);
@@ -96,6 +124,7 @@ export default function MapView({
   boundary,
   defaultLayer = "map",
   drawLabels = { draw: "Draw an area", redraw: "Redraw area", clear: "Clear area" },
+  plots,
 }: MapViewProps) {
   const { currency } = useCurrency();
   const [drawing, setDrawing] = useState(startDrawing);
@@ -120,11 +149,41 @@ export default function MapView({
               maxZoom={19}
             />
           </LayersControl.BaseLayer>
-          <LayersControl.BaseLayer checked={defaultLayer === "satellite"} name="Satellite">
-            <TileLayer attribution={SATELLITE.attribution} url={SATELLITE.url} maxZoom={19} maxNativeZoom={18} />
-          </LayersControl.BaseLayer>
+          {SATELLITES.map((s, i) => (
+            <LayersControl.BaseLayer key={s.name} checked={defaultLayer === "satellite" && i === 0} name={s.name}>
+              <TileLayer attribution={s.attribution} url={s.url} maxZoom={19} maxNativeZoom={s.maxNativeZoom} />
+            </LayersControl.BaseLayer>
+          ))}
         </LayersControl>
-        <FitBounds points={points} polygon={polygon} boundary={boundary?.points} />
+        <FitBounds points={points} polygon={polygon} boundary={boundary?.points} plots={plots} />
+
+        {plots?.map((p) => (
+          <Polygon
+            key={p.id}
+            positions={p.polygon}
+            pathOptions={{ color: "#ffffff", weight: 1.5, fillColor: p.color, fillOpacity: p.status === "LIVE" ? 0.55 : 0.7 }}
+          >
+            {plots.length <= 150 && (
+              <Tooltip permanent direction="center" className="plot-label">
+                {p.label}
+              </Tooltip>
+            )}
+            <Popup>
+              <div className="space-y-1">
+                <p className="font-semibold">Plot {p.label} · {p.statusLabel}</p>
+                <p>
+                  {formatMoney(p.priceGmd, currency)}
+                  {p.sqm ? ` · ${p.sqm.toLocaleString("en-GB")} sqm` : ""}
+                </p>
+                {p.href && (
+                  <Link href={p.href} className="text-blue-700 underline">
+                    View plot and enquire
+                  </Link>
+                )}
+              </div>
+            </Popup>
+          </Polygon>
+        ))}
 
         {boundary && boundary.points.length >= 3 && !drawing && (
           <>

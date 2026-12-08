@@ -116,3 +116,25 @@ export const WATER = [
   { value: "WELL", label: "Well" },
   { value: "NONE", label: "No water supply" },
 ] as const;
+
+export const ENQUIRY_KINDS = [
+  { value: "MESSAGE", label: "Message" },
+  { value: "VIDEO_VIEWING", label: "Video viewing request" },
+  { value: "VIEWING_BOOKED", label: "Viewing booked" },
+] as const;
+
+/** Cookie holding a family member's random id on shared shortlists, so the page can mark their own notes. */
+export const FAMILY_COOKIE = "gh_family";
+
+// What agents can buy (G10). Prices are in GBP; mobile money charges the dalasi equivalent.
+// Plans are prepaid (no automatic renewal) so they work the same with card, Wave and Afrimoney.
+export const AGENT_PRODUCTS = {
+  FEATURE_7: { kind: "FEATURE", label: "Featured for 7 days", short: "7 days", days: 7, priceGbp: 8, credits: 0 },
+  FEATURE_30: { kind: "FEATURE", label: "Featured for 30 days", short: "30 days", days: 30, priceGbp: 25, credits: 0 },
+  PRO_MONTH: { kind: "PLAN", label: "Pro plan, 1 month", short: "1 month", days: 30, priceGbp: 20, credits: 2 },
+  PRO_YEAR: { kind: "PLAN", label: "Pro plan, 12 months", short: "12 months", days: 365, priceGbp: 200, credits: 24 },
+} as const;
+export type AgentProductKey = keyof typeof AGENT_PRODUCTS;
+export const isAgentProduct = (v: string): v is AgentProductKey => Object.prototype.hasOwnProperty.call(AGENT_PRODUCTS, v);
+/** Length of the free feature that a Pro credit buys. */
+export const CREDIT_FEATURE_DAYS = 7;

@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { after } from "next/server";
+import { auth } from "@/auth";
+import { isPro } from "@/lib/agent-plans";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { TENURES, TRUST_LEVELS, TYPES, labelFor } from "@/lib/constants";
@@ -13,7 +17,13 @@ import { TrustBadge } from "@/components/TrustBadge";
 import { PropertyForms } from "@/components/PropertyForms";
 import { PlotBoundary } from "@/components/PlotBoundary";
 import { Neighbourhood } from "@/components/Neighbourhood";
-import { paymentsEnabled } from "@/lib/stripe";
+import { PriceInsight } from "@/components/PriceInsight";
+import { compareWithArea, estimateRent, getPriceHistory } from "@/lib/prices";
+import { InvestmentCalculator } from "@/components/InvestmentCalculator";
+import { getViewingSlots } from "@/lib/viewing-slots";
+import { ensureAgentSlug, ratingSummary } from "@/lib/agents";
+import { Stars } from "@/components/AgentProfileForms";
+import { anyPaymentMethod } from "@/lib/mobile-money";
 import { requestOrigin } from "@/lib/request-origin";
 import { absoluteUrl, areaPath, categoryFor, placeSlug } from "@/lib/seo";
 import { formatMoney as money, rentSuffix as perPeriod } from "@/lib/format";
@@ -21,7 +31,7 @@ import { formatMoney as money, rentSuffix as perPeriod } from "@/lib/format";
 type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ payment?: string; tab?: string }> };
 
 async function getProperty(slug: string) {
-  return db.property.findFirst({ where: { slug, status: "LIVE" }, include: { agent: true } });
+  return db.property.findFirst({ where: { slug, status: "LIVE" }, include: { agent: true, estate: { select: { slug: true, name: true, status: true } } } });
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -50,6 +60,14 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   const p = await getProperty((await params).slug);
   if (!p) notFound();
   const sp = await searchParams;
+  const investable = p.purpose === "SALE" && p.type !== "LAND";
+  const [agentSlug, agentRating] = await Promise.all([ensureAgentSlug(p.agent), ratingSummary(p.agent.id)]);
+  // Count the view for the agent's stats (not the agent themselves, staff, or obvious bots).
+  const [viewer, ua] = await Promise.all([auth(), headers().then((h) => h.get("user-agent") ?? "")]);
+  if (p.status === "LIVE" && viewer?.user?.role !== "ADMIN" && (!viewer?.user?.id || viewer.user.id !== p.agent.userId) && ua && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp|slurp/i.test(ua)) {
+    after(() => db.property.update({ where: { id: p.id }, data: { views: { increment: 1 } } }).catch(() => {}));
+  }
+  const [comparison, history, rent, viewing] = await Promise.all([compareWithArea(p), getPriceHistory(p), investable ? estimateRent(p) : null, getViewingSlots(p.agent)]);
   const paymentCancelled = sp?.payment === "cancelled";
   const openVerify = paymentCancelled || sp?.tab === "verify";
 
@@ -111,6 +129,13 @@ export default async function PropertyPage({ params, searchParams }: Props) {
         <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Sample listing for development. Not a real property.</p>
       )}
 
+      {p.estate && (
+        <p className="mb-4 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">
+          Plot {p.plotNumber} of <strong>{p.estate.name}</strong>.{" "}
+          {p.estate.status === "LIVE" && <Link href={`/estates/${p.estate.slug}`} className="font-medium underline">See every plot on the estate map</Link>}
+        </p>
+      )}
+
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Gallery photos={parsePhotos(p.photos)} type={p.type} area={p.area} title={p.title} />
@@ -141,6 +166,8 @@ export default async function PropertyPage({ params, searchParams }: Props) {
             <h2 className="mb-2 text-lg font-semibold">About this property</h2>
             <p className="whitespace-pre-line text-slate-700">{p.description}</p>
           </section>
+
+          <PriceInsight comparison={comparison} history={history} guideHref={`/prices#${placeSlug(p.area)}`} />
 
           <section className="rounded-xl border border-slate-200 bg-white p-4">
             <h2 className="mb-3 text-lg font-semibold">Verification checks</h2>
@@ -176,15 +203,38 @@ export default async function PropertyPage({ params, searchParams }: Props) {
             trustLevel={p.trustLevel}
           />
 
+          {rent && (
+            <section id="investment" className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4">
+              <h2 className="text-lg font-semibold">Investment calculator</h2>
+              <p className="mb-4 text-sm text-slate-600">Thinking of letting it out? See the rental yield and return. Change any figure to match your plans.</p>
+              <InvestmentCalculator priceGmd={p.priceGmd} monthly={rent.monthly} nightly={rent.nightly} />
+            </section>
+          )}
+          {p.purpose === "SALE" && p.type === "LAND" && (
+            <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+              Building to let? Work out the rental yield and return in the{" "}
+              <Link href={`/calculator?price=${p.priceGmd}`} className="font-medium text-brand-700 underline">investment calculator</Link>, adding your building cost.
+            </p>
+          )}
+
           <Neighbourhood lat={p.lat} lng={p.lng} road={p.roadAccess} power={p.electricity} water={p.water} />
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="font-semibold">{p.agent.agency ?? p.agent.name}</p>
+            <Link href={`/agents/${agentSlug}`} className="font-semibold hover:text-brand-700 hover:underline">{p.agent.agency ?? p.agent.name}</Link>
+            {isPro(p.agent) && <span className="ml-2 rounded bg-brand-600 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-white">Pro</span>}
             <p className="text-sm text-slate-600">
               {p.agent.agency ? p.agent.name : "Private seller"}
               {p.agent.verified ? " · ID verified" : " · Not yet verified"}
+            </p>
+            <p className="mt-1 text-sm">
+              {agentRating.count > 0 ? (
+                <>
+                  <Stars value={agentRating.average!} size="text-sm" /> {agentRating.average} ({agentRating.count}) ·{" "}
+                </>
+              ) : null}
+              <Link href={`/agents/${agentSlug}`} className="text-brand-700 underline">View profile{agentRating.count ? " and reviews" : ""}</Link>
             </p>
             <a
               href={wa}
@@ -195,7 +245,14 @@ export default async function PropertyPage({ params, searchParams }: Props) {
               Chat on WhatsApp
             </a>
           </div>
-          <PropertyForms propertyId={p.id} paymentsOn={paymentsEnabled()} startTab={openVerify ? "verify" : "message"} />
+          <PropertyForms propertyId={p.id} paymentsOn={anyPaymentMethod()} startTab={openVerify ? "verify" : sp?.tab === "video" ? "video" : "message"} viewing={viewing} />
+          {p.purpose === "SALE" && (
+            <div className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm">
+              <p className="font-semibold text-slate-900">Ready to buy? Buy with Gambia Homes</p>
+              <p className="mt-1 text-slate-700">A partner lawyer handles the contract and holds your money until the transfer is registered.</p>
+              <Link href={`/buy/${p.slug}`} className="mt-3 inline-block rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">Start an assisted purchase</Link>
+            </div>
+          )}
           <div className="rounded-xl bg-red-50 p-4 text-sm text-red-900">
             <p className="font-semibold">Protect your money</p>
             <p className="mt-1">Never pay a deposit before viewing and verification. Pay only through a lawyer&apos;s client account or our escrow partner.</p>

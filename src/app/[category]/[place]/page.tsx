@@ -6,6 +6,7 @@ import { loadAreaPage } from "@/lib/area-page";
 import { formatMoney } from "@/lib/format";
 import { Price } from "@/components/CurrencyProvider";
 import { PropertyCard } from "@/components/PropertyCard";
+import { estateCards } from "@/lib/estates";
 
 type Props = { params: Promise<{ category: string; place: string }> };
 
@@ -51,6 +52,7 @@ export default async function AreaPage({ params }: Props) {
   if (!r) notFound();
   const { c, p } = r;
   const { title, listings, stats, otherCategories, nearby, breadcrumbs } = await loadAreaPage(c, p);
+  const estates = await estateCards(listings);
   const where = placeName(p);
 
   const jsonLd = [
@@ -158,11 +160,12 @@ export default async function AreaPage({ params }: Props) {
       <div className="mb-6 flex flex-wrap gap-2">
         <Link href={searchHref(c, p)} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Refine this search</Link>
         <Link href={`${searchHref(c, p)}&view=map`} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium">See them on a map</Link>
+        <Link href={`/prices#${p.slug}`} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium">Price guide</Link>
       </div>
 
       {listings.length > 0 && (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {listings.map((l) => <PropertyCard key={l.id} p={l} />)}
+          {listings.map((l) => <PropertyCard key={l.id} p={l} estate={l.estateId ? estates[l.estateId] : undefined} />)}
         </div>
       )}
       {stats.count > listings.length && (
